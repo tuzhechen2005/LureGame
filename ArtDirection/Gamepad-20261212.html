@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>野水 · 手柄速查</title>
+<style>
+:root{--mint:#83f1cf;--gold:#ffc47c;--text:#f0f4ee;--fog:#a1bdbd;--edge:#86babb33;--deep:#07191f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50% 45%,#164147 0,transparent 55%),linear-gradient(160deg,#112c34,#071a23 62%,#07171f);font:16px/1.6 "Microsoft YaHei","PingFang SC",sans-serif}
+button{color:inherit;font:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+h1,h2,p{margin:0}
+main{width:min(1240px,92vw);margin:auto;padding:clamp(20px,4vh,60px) 0}
+header,.brand,.status,footer,.detail,.key,.action,.tabs{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px}
+.brand{gap:16px}
+.brand svg{width:55px;fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand b{font:700 31px/1.2 "Songti SC",SimSun,serif;letter-spacing:.12em}
+h1{font-size:20px;letter-spacing:.14em;font-weight:500;border-left:1px solid var(--edge);padding-left:20px}
+.status{color:var(--fog);gap:10px;font-size:14px}
+.status:before{content:"";border-radius:50%;width:8px;height:8px;background:#89a3ae;box-shadow:0 0 0 4px #96b1ae16}
+.status.live{color:var(--mint)}
+.live:before{background:var(--mint);box-shadow:0 0 0 5px #83f1cf1a,0 0 12px var(--mint)}
+.tabs{margin:clamp(17px,3vh,34px) 0 0;gap:6px;background:#06181f99;padding:6px;border:1px solid var(--edge);border-radius:14px}
+.tabs button{flex:1;padding:12px 0;font-weight:600;letter-spacing:.1em;font-size:17px;border-radius:9px;color:#bad2ce;transition:background .16s}
+.tabs button:hover{background:#214549}
+.tabs span{font:500 13px ui-monospace,Consolas,monospace;margin-right:14px;letter-spacing:0;opacity:.75}
+.tabs [aria-selected=true]{color:#08352e;background:var(--mint);box-shadow:0 3px 12px #041e1d55}
+.board{position:relative;display:grid;grid-template-columns:23% 54% 23%;align-items:center;margin:clamp(14px,2vh,30px) 0}
+.art{position:relative;isolation:isolate;grid-area:1/2}
+.art:before{content:"";position:absolute;inset:7% 18%;border-radius:50%;z-index:-1;background:radial-gradient(#36807952,transparent 70%);border:1px dashed #86d6ce33;box-shadow:0 0 0 30px #72d7c604,0 0 0 31px #8fcfc613,0 0 0 58px #72d7c605,0 0 0 59px #8fcfc60d}
+#pad{display:block;width:100%;touch-action:manipulation;user-select:none;overflow:visible}
+#pad text{font-family:Arial,sans-serif;fill:#d1ebe6;text-anchor:middle;dominant-baseline:central;font-weight:700}
+#pad .control{cursor:pointer;outline:0;opacity:.4;transition:opacity .16s}
+#pad .enabled,#pad .lit,#pad .down,#pad .control:hover,#pad .control:focus-visible{opacity:1}
+.control .halo{stroke:transparent;stroke-width:4px;fill:transparent;transition:stroke .12s;pointer-events:all}
+.control.lit .halo,.control:focus-visible .halo{stroke:var(--gold);filter:drop-shadow(0 0 6px #edb163b8)}
+.control.down .halo{stroke:var(--mint);fill:#83f1cf38;filter:drop-shadow(0 0 8px #83f1cf)}
+.control .knob{pointer-events:none}
+#pad .face text{font-size:27px;fill:currentColor}
+[data-key="a"]{--tint:#8ee692}
+[data-key="b"]{--tint:#ff8f82}
+[data-key="x"]{--tint:#83caff}
+[data-key="y"]{--tint:#ffcf67}
+.stack{display:grid;gap:5px}
+#left{grid-area:1/1}
+#right{grid-area:1/3}
+.action{flex-direction:row;gap:14px;min-height:clamp(48px,6.2vh,64px);padding:6px 12px;width:100%;text-align:left;border:1px solid transparent;border-radius:10px;transition:background .12s}
+#left .action{text-align:right;flex-direction:row-reverse}
+.key{justify-content:center;flex:none;min-width:44px;height:33px;padding:0 8px;border:1px solid #85b6b66b;border-radius:9px;font:700 15px/1 "Segoe UI",sans-serif;color:var(--tint,var(--mint));background:#102930;box-shadow:0 2px #031418}
+.action.face .key{border-radius:50%;min-width:33px;margin-inline:5.5px;border-color:var(--tint)}
+.action strong{display:block;font-size:clamp(14px,1.22vw,17px);font-weight:500;line-height:1.4}
+.action small{display:block;color:var(--fog);font-size:13px;line-height:1.55}
+.action:hover{background:#ffffff08}
+.action.lit{background:#f7be700e;border-color:#e4af697a}
+.action.lit .key{background:var(--gold);color:#142123;border-color:var(--gold)}
+.action.lit strong{color:var(--gold)}
+.action.down .key{background:var(--mint);border-color:var(--mint);color:#092726}
+.detail{gap:20px;min-height:102px;background:linear-gradient(105deg,#184245,#102e35 60%);border-radius:14px;border:1px solid #467074;padding:19px 26px;position:relative;overflow:hidden;isolation:isolate}
+.detail .key{min-width:58px;padding:0 14px;height:47px;color:var(--gold);border-color:#f0b57090;font-size:19px;background:#10292d}
+.detail h2{font-size:19px;font-weight:600;letter-spacing:.06em;color:var(--gold)}
+.detail p{font-size:16px;color:#e3f2ee;margin-top:3px;line-height:1.65}
+.ripples{position:absolute;right:0;bottom:-8px;z-index:-1;opacity:.14;width:225px;stroke:var(--mint);fill:none}
+footer{margin-top:18px;font-size:13px;letter-spacing:.04em;color:var(--fog)}
+footer b{color:var(--mint);font-weight:500}
+details{margin-top:8px;color:#d2e6e3;font-size:14px;line-height:1.75}
+summary{cursor:pointer;color:var(--mint);width:fit-content}
+summary:hover,summary:focus-visible,details b{color:var(--gold)}
+details p{max-width:62em;margin-top:8px}
+@media(min-width:961px) and (max-height:800px){
+ main{padding:18px 0 12px;width:min(91vw,1120px)}
+ .tabs{margin-top:15px}.tabs button{padding:9px 0}
+ .board{margin:12px 0}
+ .action{min-height:48px;padding:5px 10px}
+ .stack{gap:3px}
+ .detail{min-height:91px;padding:14px 24px}
+ footer{margin-top:12px}
+}
+@media(max-width:960px){
+ main{width:min(93%,720px);padding:20px 0 14px}
+ .board{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;gap:13px 10px}
+ .art{grid-area:1/1/2/3;width:min(93%,535px);margin:auto}
+ #left{grid-area:3/1;align-self:start}#right{grid-area:3/2;align-self:start}
+ #left .action{flex-direction:row;text-align:left}
+ .detail{grid-area:2/1/3/3;min-height:105px;padding:12px 18px;gap:14px}
+ .action{padding:5px 8px;min-height:50px;gap:12px}
+ .tabs span{margin-right:6px}
+ .tabs button{font-size:16px;letter-spacing:.02em;padding:10px 0}
+ .art:before{box-shadow:0 0 0 15px #72d7c604,0 0 0 16px #8fcfc613}
+}
+@media(min-width:961px){.detail{grid-area:2/1/3/4;margin-top:clamp(12px,1.8vh,26px)}}
+@media(max-width:590px){
+ main{width:94%;padding-top:14px}
+ .brand{gap:8px}.brand b{font-size:22px}.brand svg{width:35px}h1{font-size:15px;padding-left:9px;letter-spacing:.06em}
+ .status{font-size:11px;gap:7px;max-width:42%;text-align:right}
+ .status:before{flex:none;width:6px;height:6px}
+ .tabs{margin-top:14px;padding:4px;gap:1px;border-radius:10px}.tabs span{display:none}.tabs button{font-size:14px;padding:9px 0}
+ .board{margin-top:10px;gap:11px 5px}
+ .art{width:100%}.action{gap:7px;padding:5px}.stack{gap:3px}
+ .key{min-width:35px;height:28px;font-size:12px;padding:0 4px;border-radius:7px}
+ .action.face .key{min-width:28px;margin-inline:3.5px}
+ .detail{padding:12px;gap:12px;align-items:flex-start;min-height:116px}
+ .detail .key{min-width:41px;height:34px;padding:0 6px;font-size:15px}
+ .detail h2{font-size:16px}.detail p{font-size:14px;line-height:1.55}
+ .action small{font-size:11px}.action strong{font-size:13px}
+ footer{flex-wrap:wrap;justify-content:center;gap:5px;font-size:12px}footer span:last-child{display:none}
+}
+@media(max-width:380px){.brand b{display:none}.action{gap:5px;padding:4px 2px}.tabs button{font-size:13px}.key{min-width:31px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 62 53" aria-hidden="true">
+   <path d="M7 33A24 24 0 1 1 55 33M11 41Q31 59 51 41"/>
+   <circle cx="37" cy="18" r="6" fill="#ffc47c" stroke="none"/>
+   <path d="m2 34 12-9 4 2 8-11 9 11 8-3 6 6 4-3 7 7M12 35q4 3 10 0t10 0 10 0 9 0M21 41q4-3 10 0t10 0"/>
+  </svg>
+  <b>野水</b><h1>手柄速查</h1>
+ </div>
+ <div role="status" class="status" id="status">按手柄任意键试键</div>
+</header>
+<nav class="tabs" role="tablist" aria-label="操作场景">
+ <button role="tab" aria-controls="scene" id="tab0"><span>01</span>探索抛投</button>
+ <button role="tab" aria-controls="scene" id="tab1"><span>02</span>收线搏鱼</button>
+ <button role="tab" aria-controls="scene" id="tab2"><span>03</span>入网拍照</button>
+ <button role="tab" aria-controls="scene" id="tab3"><span>04</span>菜单导航</button>
+</nav>
+<section class="board" role="tabpanel" id="scene">
+ <div class="art">
+  <svg id="pad" viewBox="0 0 700 455" role="group" aria-label="Xbox 布局手柄，选择按键查看操作">
+   <defs>
+    <linearGradient id="shell" x2=".18" y2="1">
+     <stop stop-color="#7a999d"/><stop offset=".06" stop-color="#4d7078"/>
+     <stop offset=".5" stop-color="#305259"/><stop offset="1" stop-color="#18383e"/>
+    </linearGradient>
+    <linearGradient id="handle" x2="0" y2="1"><stop stop-color="#213e46"/><stop offset="1" stop-color="#102b31"/></linearGradient>
+    <linearGradient id="rim" x2=".2" y2="1"><stop stop-color="#a1b5b4"/><stop offset=".3" stop-color="#243e46"/><stop offset=".7" stop-color="#07151b"/><stop offset="1" stop-color="#51767c"/></linearGradient>
+    <radialGradient id="plastic" cx=".31" cy=".14" r=".9"><stop stop-color="#3d575e"/><stop offset=".6" stop-color="#192e35"/><stop offset="1" stop-color="#0c1c22"/></radialGradient>
+    <radialGradient id="stick"><stop stop-color="#16282f"/><stop offset=".78" stop-color="#1b3239"/><stop offset=".94" stop-color="#425d63"/><stop offset="1" stop-color="#0b191e"/></radialGradient>
+    <pattern id="texture" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#769494" opacity=".3"/></pattern>
+    <filter id="shadow" x="-.25" width="1.5" y="-.25" height="1.7"><feDropShadow dx="0" dy="7" stdDeviation="5" flood-opacity=".46" flood-color="#00090e"/></filter>
+    <path id="outline" d="M72 190 Q88 112 153 93 Q193 77 255 87 Q350 97 445 87 Q507 77 547 93 Q612 112 628 190 C648 260 678 365 650 405 C628 439 595 438 565 406 L483 320 Q474 310 450 309 L250 309 Q226 310 217 320 L135 406 C105 438 72 439 50 405 C22 365 52 260 72 190Z"/>
+    <path id="grip" d="M68 207C49 281 24 366 50 405 Q82 452 126 412 Q156 359 167 297 Q84 257 68 207"/>
+    <g id="stickSet">
+     <circle r="54" fill="url(#rim)"/><circle r="50" fill="#08191f"/>
+     <circle r="44" fill="url(#plastic)"/>
+    </g>
+    <g id="knob">
+     <circle cy="3" r="40" fill="#051217"/>
+     <circle r="39" fill="url(#stick)" stroke="#6b8589" stroke-width="1.5"/>
+     <circle r="32" fill="none" stroke="#77959a" stroke-width="2.5" stroke-dasharray="1.5 4"/>
+    </g>
+   </defs>
+   <g id="shoulders"></g>
+   <use href="#outline" fill="#091d24" transform="translate(0 6)" filter="url(#shadow)"/>
+   <use href="#outline" fill="url(#shell)" stroke="#73969b" stroke-width="2"/>
+   <g fill="url(#handle)"><use href="#grip"/><use href="#grip" transform="translate(700 0) scale(-1 1)"/></g>
+   <g fill="url(#texture)"><use href="#grip"/><use href="#grip" transform="translate(700 0) scale(-1 1)"/></g>
+   <path d="M75 200Q100 77 218 91Q350 105 482 91Q600 77 625 200" fill="none" stroke="#b6c9c9" stroke-width="2" opacity=".28"/>
+   <path d="M199 332Q224 300 254 300H446Q476 300 501 332" fill="none" stroke="#11292f" stroke-width="4" opacity=".7"/>
+   <circle cx="350" cy="134" r="27" fill="url(#rim)"/>
+   <circle cx="350" cy="134" r="24" fill="#142f34"/>
+   <circle cx="350" cy="127" r="7" fill="#ffc47c"/>
+   <path d="M335 136q4 4 8 0t8 0 8 0 7 0M341 143q4-3 8 0t8 0" stroke="#7fecc8" stroke-width="2" fill="none"/>
+   <g id="controls"></g>
+  </svg>
+ </div>
+ <div class="stack" id="left"></div>
+ <div class="stack" id="right"></div>
+ <div class="detail" aria-live="polite" aria-atomic="true">
+  <div class="key" id="picked"></div>
+  <div><h2 id="heading"></h2><p id="help"></p></div>
+  <svg class="ripples" viewBox="0 0 220 98" aria-hidden="true">
+   <ellipse cx="170" cy="79" rx="42" ry="10"/><ellipse cx="170" cy="79" rx="76" ry="21"/><ellipse cx="170" cy="79" rx="112" ry="32"/><ellipse cx="170" cy="79" rx="158" ry="47"/><ellipse cx="170" cy="79" rx="210" ry="65"/>
+  </svg>
+ </div>
+</section>
+<footer><span><b>Xbox 布局</b>　指向或点选按键查看操作</span><span>1 – 4　切换场景　　 Tab　选择按键　　 方向键　切换说明</span></footer>
+<details>
+ <summary>鱼讯日历　/　五处鱼情与雨夜「夜巡者」</summary>
+ <p><b>看天气</b>　按 Menu，在「环境与设置」选「鱼讯日历」，按 A 切换。新存档自动开启，老存档保留原选择。每段 3 分钟，跨午夜进入下一天。手动选天气或时段会关闭自然变化。</p>
+ <p><b>找旺口</b>　自由钓收竿后，按 Menu 比较主湖三个标点，按 View 查看已发现的林隐塘和白雾潭。岸边左上角也有当地鱼情和用饵建议。</p>
+ <p><b>雨夜出竿</b>　小雨的夜晚到岩石岬角。十字键左右选亮片，按上调到快收档。按 X 对准，按住 RT 到绿色蓄力段中央松开，抛约 28 米。落水后等约 2 秒，按住 RT 收 1 秒，松开停一下，再按住加速。</p>
+ <p>首次钓获 15.6 公斤的「夜巡者」额外获得 <b>6 工坊点</b>。按 View 查看目击和入册记录。九竿巡钓期间它不会出现。</p>
+</details>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('[role=tab]')];
+const label={lt:'LT',lb:'LB',ls:'LS',dp:'十字',view:'View',menu:'Menu',rt:'RT',rb:'RB',y:'Y',x:'X',b:'B',a:'A',rs:'RS'};
+const name={lt:'左扳机',lb:'左肩键',ls:'左摇杆',dp:'十字键',view:'View 键',menu:'Menu 键',rt:'右扳机',rb:'右肩键',y:'Y 键',x:'X 键',b:'B 键',a:'A 键',rs:'右摇杆'};
+const pause='暂停游戏|再按继续|按 Menu 打开主菜单，自由钓收竿后可比较主湖三处鱼情。在「环境与设置」查看鱼讯日历和天气预报。再按 Menu 回到岸边。';
+const camera='切换视角|长按隐藏界面|短按切换第一、第三人称。长按可隐藏或恢复界面，隐藏后也会看不到咬口提示。';
+const dragL='调松泄力|急冲时松 RT|鱼突然加速时先松开 RT，点按 LB 让鱼多带走一些线。长按可连续调整。';
+const dragR='调紧泄力|鱼缓下来再收|鱼线松了，点按 RB 调紧泄力，再按住 RT 收回余线。别在急冲时硬拽。';
+const map='林道地图|选路线或快移|收竿后按 View 打开地图，查看「夜巡者」的目击和入册记录。选一条林道按 A 探路，发现水域后可查看鱼情或快速返回。';
+const scenes=[
+ {lt:'慢瞄或环看|按住配合右摇杆|第一人称按住 LT 降低瞄准速度。第三人称准备抛竿时按住 LT，用右摇杆环看，LB 拉远，RB 拉近。',
+  lb:'调松泄力|环看时拉远|按 LB 调松泄力。第三人称准备抛竿时，按住 LT 再按 LB 拉远镜头。',
+  ls:'移动|按下切换奔跑|推动左摇杆沿岸移动。收竿后按下左摇杆切换奔跑，再按一次恢复步行。',
+  dp:'换饵与调速|左右换饵 · 上下调速|准备抛竿时按左、右切换拟饵。按上加快收线，按下减慢收线。',
+  view:map,menu:pause,
+  rt:'蓄力抛投|绿段标点 · 金段水花|按住 RT 蓄力。常规标点看绿色区间，追水花看金色蓄力段。指针到目标区间中央时松手，等饵落水再按住 RT，沿鱼群收回。',
+  rb:'调紧泄力|环看时拉近|按 RB 调紧泄力。第三人称准备抛竿时，按住 LT 再按 RB 拉近镜头。',
+  y:camera,x:'对准常规标点|探路时对准路口|在水边按 X 只对准常规标点。追水花要用右摇杆手动瞄准。跟随林道时，每到一个拐弯就按一次 X，朝下一段路前进。',
+  b:'取消蓄力|待机时取消探路|蓄力中按 B 取消这一竿。探索时按 B 收起路线，按 View 可以重新选择。',
+  rs:'转动镜头|手动瞄准水花|自由钓时收竿站在水边，等鱼群炸水。转动右摇杆瞄准水花后方约 2 米。蓄力时转向会放慢，看到「抛过水花」就说明落点命中。'},
+ {lt:'减慢转向|按住细调镜头|按住 LT，右摇杆转动镜头的速度降低。搏鱼时用左摇杆压竿。',
+  lb:dragL,ls:'控制竿向|反向压竿|鱼左冲就向右推，右冲就向左推。鱼下潜时上推抬竿，跃出水面时下拉压竿。甩头时向侧面压住。',
+  dp:'调整收速|上加速 · 下减速|收饵时按上加速，按下减速。鱼上钩后用 LB 和 RB 调整泄力。',
+  view:'查看地图|收竿后可快移|按 View 查看林道和鱼情线索，先完成当前一竿才能转移钓点。',menu:pause,
+  rt:'收线与停收|回气时稳住张力|抛竿后再按住 RT 收线，松手停收。鱼急冲时松开 RT，回气时按住 RT 收线。张力稳在绿区，金色时机条提示时点 A 扬竿快收，继续按住 RT。每轮回气限一次。',
+  rb:dragR,y:camera,
+  b:'收竿或放弃|搏鱼时长按 1 秒|收饵中按 B 收竿。咬口、搏鱼或抄鱼阶段按住 B 一秒才会放弃。水下观察时，先按 B 退出观察。',
+  a:'轻抽、刺鱼、抄鱼|回气时扬竿快收|点 A 轻抽，竿尖第二下顿动时按 A 刺鱼。回气时按住 RT，张力稳在绿区后看金色时机条，按 A 扬竿快收。到岸后四秒内按 A 抄鱼。挂底时松 RT 半秒，再按 A 解挂。',
+  rs:'调整镜头|按下水下观察|在「环境与设置」开启钓鱼辅助后，拟饵入水再按下右摇杆可水下观察。再次按下返回岸上。'},
+ {view:'查看地图|放流后可快移|按 View 查看林道地图，放流后可前往其他钓点。',menu:'查看鱼获手册|快收得分 · 五处进度|自由钓每尾鱼前 3 次扬竿快收各 +20 分。按 Menu，选「鱼获手册」查看五处钓点的追水花进度。九竿巡钓可快收，无额外加分或工坊点奖励。',
+  y:'隐藏或恢复界面|长按切换|长按 Y 可以隐藏界面。按 X 留影时会自动隐藏界面，拍照前无需手动关闭。',
+  x:'保存纪念照|自动隐藏界面|按 X 保存一张无界面照片。抄网提稳后自动拍摄，等出现保存提示再换个角度拍。照片在 Saved/Photos。',
+  b:'放流|近景先退出|普通视角按 B 放流。近看时第一次按 B 先退出近景，再按 B 放流。等保存提示出现后再放鱼。',
+  rs:'转动鱼获|按下切换近景|左右推右摇杆转动抄网和鱼身。按下右摇杆切换近景，入网近看无需开启钓鱼辅助。'},
+ {ls:'移动焦点|推动选择|推动左摇杆移动金色焦点。收竿后打开主菜单，向右推可选择主湖标点，按 A 前往。',
+  dp:'选择项目|工作室选型 · 手册翻页|工作室里上下选部件，左右换型号。在「鱼获手册」翻页查看记录。自由钓同一竿命中追水花落点、扬竿快收并抄鱼，五处钓点首次完成各 +3 工坊点。',
+  view:'退出地图|仅地图页|在林道地图按 View 返回。作钓时按 View 可直接打开地图。',
+  menu:'开始或继续钓鱼|直接返回岸边|在初始菜单按 Menu 直接开始钓鱼。暂停后再按 Menu 继续作钓。',
+  x:'解锁或升级|限路亚工作室|收竿后在工作室选中钓竿、卷线轮或鱼线，按 X 解锁或升级。操作立即扣除工坊点并保存。',
+  b:'返回上一级|退出试配|按 B 返回。在工作室中返回会放弃未应用的试配，已经解锁和升级的部件仍会保留。',
+  a:'确认选择|应用配装 · 追踪手记|选中「开始钓鱼」按 A 到岸边。工作室里按 A 应用整套配装，野水手记中按 A 追踪目标，再按一次取消。'}
+];
+const controls={},rows={};
+function draw(k,x,y,body,halo,back=false){
+ const layer=back?$('#shoulders'):$('#controls');
+ layer.insertAdjacentHTML('beforeend','<g transform="translate('+x+' '+y+')" class="control '+('abxy'.includes(k)?'face':'')+'" style="color:var(--tint)" data-key="'+k+'" role="button" aria-label="'+name[k]+'">'+body+halo+'</g>');
+ controls[k]=layer.lastElementChild;
+}
+const ring=r=>'<circle class="halo" r="'+r+'"/>';
+for(const [k,x] of [['lt',180],['rt',520],['lb',170],['rb',530]]){
+ const trigger=k.endsWith('t'),w=trigger?84:142;
+ draw(k,x,trigger?32:79,'<rect x="'+(-w/2)+'" y="-20" width="'+w+'" height="55" rx="15" fill="url(#plastic)" stroke="#6f8c91" stroke-width="2"/><text font-size="20">'+label[k]+'</text>','<rect class="halo" x="'+(-w/2)+'" y="-21" width="'+w+'" height="41" rx="13"/>',true);
+}
+for(const [k,x,y] of [['ls',175,170],['rs',445,254]]){
+ draw(k,x,y,'<use href="#stickSet"/><g class="knob"><use href="#knob"/><text font-size="18">'+label[k]+'</text></g>',ring(53));
+}
+draw('dp',257,254,'<circle r="51" fill="url(#rim)"/><circle r="48" fill="#0c2028"/><path d="M-15-42H15V-15H42V15H15V42H-15V15H-42V-15H-15Z" stroke="#648289" stroke-width="2" fill="url(#plastic)"/>'+[0,90,180,270].map((v,i)=>'<path id="dir'+i+'" transform="rotate('+v+')" d="M-6-26L0-33 6-26Z" fill="#a2bebe"/>').join(''),ring(51));
+for(const [k,x] of [['view',294],['menu',406]]){
+ const sig=k==='view'?'<rect x="-10" y="-8" width="14" height="10"/><rect x="-4" y="-2" width="14" height="10" fill="#233940"/>':'<path d="M-9-6H9M-9 0H9M-9 6H9"/>';
+ draw(k,x,170,'<circle r="19" stroke="#69888e" stroke-width="2" fill="url(#plastic)"/><g stroke="#d6ebe7" stroke-width="2" fill="none">'+sig+'</g>',ring(23));
+}
+for(const [k,x,y] of [['y',537,121],['b',588,171],['a',537,221],['x',486,171]]){
+ draw(k,x,y,'<circle cy="2" r="29" fill="#081a21" stroke="#68868a" stroke-width="2"/><circle r="25" fill="url(#plastic)" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><text y="1">'+label[k]+'</text>',ring(31));
+}
+let scene=0,selected='',ordered=[];
+function pick(k){
+ if(!k||selected===k)return;
+ selected=k;
+ for(const id of Object.keys(controls)){
+  controls[id].classList.toggle('lit',k===id);
+  if(rows[id]){
+   rows[id].classList.toggle('lit',k===id);
+   rows[id].setAttribute('aria-pressed',String(k===id));
+  }
+ }
+ const data=scenes[scene][k]?.split('|');
+ $('#picked').textContent=label[k];
+ $('#heading').textContent=name[k]+' · '+(data?data[0]:'当前未使用');
+ $('#help').textContent=data?data[2]:'这个场景无需操作该键。切换场景即可查看它在其他时候的用法。';
+}
+function wire(element,k){
+ element.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')pick(k)});
+ element.addEventListener('click',()=>pick(k));
+ element.addEventListener('focus',()=>pick(k));
+}
+for(const k in controls)wire(controls[k],k);
+function switchTo(index){
+ scene=index;selected='';ordered=[];
+ tabs.forEach((t,i)=>{t.setAttribute('aria-selected',String(i===scene));t.tabIndex=i===scene?0:-1});
+ $('#scene').setAttribute('aria-labelledby','tab'+scene);
+ $('#left').replaceChildren();$('#right').replaceChildren();
+ for(const [i,k] of Object.keys(label).entries()){
+  const item=scenes[scene][k];
+  controls[k].classList.toggle('enabled',!!item);
+  controls[k].setAttribute('aria-label',name[k]+(item?' '+item.split('|')[0]:' 当前未使用'));
+  delete rows[k];
+  if(!item)continue;
+  ordered.push(k);
+  const [title,desc]=item.split('|'),row=document.createElement('button');
+  row.className='action'+('abxy'.includes(k)?' face':'');
+  row.dataset.key=k;
+  row.setAttribute('aria-label',name[k]+' '+title+' '+desc);
+  row.innerHTML='<span class="key">'+label[k]+'</span><span><strong>'+title+'</strong><small>'+desc+'</small></span>';
+  rows[k]=row;
+  wire(row,k);
+  $(i<6?'#left':'#right').append(row);
+ }
+ pick(['rt','a','x','a'][scene]);
+}
+tabs.forEach((button,i)=>button.onclick=()=>switchTo(i));
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
+ if(/^[1-4]$/.test(e.key)){
+  e.preventDefault();switchTo(Number(e.key)-1);tabs[scene].focus();return;
+ }
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+ e.preventDefault();
+ const tab=tabs.includes(e.target),n=tab?tabs.length:ordered.length;
+ let i=tab?scene:ordered.indexOf(selected);
+ i=e.key==='Home'?0:e.key==='End'?n-1:(i+n+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1))%n;
+ if(tab){switchTo(i);tabs[i].focus()}
+ else{pick(ordered[i]);rows[ordered[i]].focus()}
+});
+switchTo(0);
+
+// A standard-layout pad is optional. Nothing is sent to the game or network.
+const keys=['a','b','x','y','lb','rb','lt','rt','view','menu','ls','rs','dp','dp','dp','dp'];
+const state=$('#status');
+let previous=new Set(),lastPad=-1;
+function displayInput(g){
+ const active=new Set();
+ const axis=i=>g?.axes[i]||0;
+ const held=i=>g?.buttons[i]?.pressed||g?.buttons[i]?.value>.24;
+ for(let i=0;i<keys.length;i++)if(held(i))active.add(keys[i]);
+ for(const [k,i] of [['ls',0],['rs',2]]){
+  const x=axis(i),y=axis(i+1);
+  if(Math.hypot(x,y)>.21)active.add(k);
+  controls[k].querySelector('.knob').setAttribute('transform','translate('+x*9+' '+y*9+')');
+ }
+ [12,15,13,14].forEach((button,i)=>$('#dir'+i).setAttribute('fill',held(button)?'#70ffca':'#a2bebe'));
+ for(const k of keys){
+  controls[k].classList.toggle('down',active.has(k));
+  if(rows[k])rows[k].classList.toggle('down',active.has(k));
+ }
+ for(const k of active)if(!previous.has(k))pick(k);
+ previous=active;
+}
+function poll(){
+ if(document.hidden){setTimeout(poll,600);return}
+ let list;
+ try{list=Array.from(navigator.getGamepads()).filter(Boolean)}
+ catch{state.textContent='离线速查 · 可点选按键';return}
+ const pads=list.filter(g=>g.mapping==='standard'&&g.connected!==false);
+ const active=pads.find(g=>g.buttons.some(b=>b.pressed)||g.axes.some(n=>Math.abs(n)>.28))||pads.find(g=>g.index===lastPad)||pads[0];
+ const message=active?'手柄已连接 · 按键试一试':list.length?'需要标准映射手柄':'按手柄任意键试键';
+ if(state.textContent!==message)state.textContent=message;
+ state.classList.toggle('live',!!active);
+ if(active||lastPad!==-1)displayInput(active);
+ lastPad=active?.index??-1;
+ if(active)requestAnimationFrame(poll);else setTimeout(poll,700);
+}
+poll();
+</script>
+</body>
+</html>

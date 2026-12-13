@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>野水 · 钓手与鱼获实机对比</title>
+<style>
+:root{--ink:#edf2e9;--mist:#a3b6b3;--mint:#ade2ca;--edge:#314445;--dark:#0a1316;--panel:#111f22;--gold:#f2c38b;--head:74px;--rail:90px;--foot:38px;--vh:100vh}
+@supports(height:100dvh){:root{--vh:100dvh}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--dark);color:var(--ink);font:15px/1.45 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;display:grid;min-height:var(--vh);place-items:center}
+button,input{font:inherit;color:inherit;margin:0;padding:0}
+button{cursor:pointer;background:none;border:0;touch-action:manipulation}
+button:focus-visible,.frame:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:3px}
+button:disabled{cursor:default;opacity:.5}
+button,[role=group]{-webkit-tap-highlight-color:transparent}
+main{width:min(1600px,95vw,max(740px,calc((var(--vh) - var(--head) - var(--rail) - var(--foot)) * 16 / 9)));display:grid;grid-template-columns:1fr auto auto;grid-template-rows:var(--head) auto var(--rail) var(--foot);align-items:center}
+h1,.controls,.modes,.full,.scenes button,footer,footer span{display:flex;align-items:center}
+h1{margin:0;font:600 28px/1.2 "Songti SC",SimSun,serif;letter-spacing:.11em;white-space:nowrap}
+h1 svg{width:41px;margin-right:12px}
+h1 span{font:400 16px/1.25 "Microsoft YaHei","PingFang SC",sans-serif;color:#cedbd7;letter-spacing:.1em;border-left:1px solid var(--edge);padding-left:18px;margin-left:16px}
+.controls{gap:14px}
+.modes{border:1px solid var(--edge);padding:3px;gap:2px;border-radius:8px;background:#0c191b}
+.modes button,.full{min-height:33px;border-radius:5px;color:var(--mist);font-size:14px;white-space:nowrap}
+.modes button{padding:0 14px}
+.lens button{display:flex;align-items:center;justify-content:center;gap:7px}
+.lens svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round}
+.lens .factor{font:500 12px/1.2 Consolas,monospace;min-width:3.6em;text-align:right;color:var(--gold)}
+.modes button[aria-pressed=true]{background:#28443f;color:#c6f2de}
+.lens button[aria-pressed=true]{color:#ffe1b7;background:#453929}
+.full{margin-left:18px;gap:8px;color:#cbdbd6;min-height:41px}
+.full svg{width:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.frame{grid-column:1/-1;width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:5px;isolation:isolate;background:var(--panel);--cut:50%;user-select:none;-webkit-user-select:none}
+.image,.frame img,.frame input,.notice{position:absolute;inset:0;width:100%;height:100%}
+/* Clip the fixed-size before layer. Both native PNGs get the very same crop. */
+.image{isolation:isolate}
+.frame img{display:block;pointer-events:none;transform-origin:0 0;transform:var(--crop,none);image-rendering:auto}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.divider{position:absolute;inset-block:0;left:var(--cut);width:2px;transform:translateX(-50%);background:#fffefa;box-shadow:0 0 4px #06141477;pointer-events:none}
+.handle{position:absolute;left:50%;top:50%;display:grid;place-items:center;transform:translate(-50%,-50%);width:42px;aspect-ratio:1;border-radius:50%;background:#fcfcf6;color:#152924;box-shadow:0 2px 13px #08131155;transition:scale .15s;transform-origin:0 0}
+.handle svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.frame input{appearance:none;-webkit-appearance:none;opacity:0;border:0;cursor:ew-resize;touch-action:pan-y pinch-zoom}
+.frame input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:1px;height:1px}
+.frame input::-moz-range-thumb{border:0;width:1px;height:1px}
+.frame input:focus-visible~.divider .handle{outline:3px solid var(--gold);outline-offset:3px}
+.frame input:active~.divider .handle{scale:1.08}
+.frame[data-single] .divider{display:none}
+.notice{display:grid;place-content:center;text-align:center;gap:12px;color:var(--mist);font-size:14px;background:var(--panel);padding:16px}
+.notice button{justify-self:center;border:1px solid var(--edge);padding:6px 14px;border-radius:5px;color:var(--mint)}
+[hidden]{display:none!important}
+.scenes{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.scenes button{background:var(--panel);border:1px solid transparent;position:relative;min-width:0;border-radius:7px;padding:7px;gap:clamp(8px,.8vw,13px);text-align:left;color:#c9d8d4}
+.scenes img{display:block;width:min(36%,84px);aspect-ratio:16/9;border-radius:3px;object-fit:cover;background:#1f3437;color:transparent}
+.scenes strong{font-weight:500;font-size:16px;letter-spacing:.05em;white-space:nowrap}
+.scenes small{display:block;margin-top:2px;font-size:12px;color:var(--mist);letter-spacing:.05em}
+.scenes i{position:absolute;top:10px;right:13px;color:#8ca39f;font:12px/1.2 Consolas,monospace;letter-spacing:.05em}
+.scenes button[aria-pressed=true]{border-color:#79af9c;background:#172e2c;color:var(--mint)}
+.scenes button[aria-pressed=true] i{color:var(--mint)}
+footer{grid-column:1/-1;align-self:start;justify-content:space-between;color:var(--mist);font-size:13px;gap:10px}
+footer span{gap:6px}
+footer b{color:#ceddd8;font-weight:500}
+footer b:not(:first-child){margin-left:14px}
+footer em{background:var(--edge);width:1px;height:11px;margin:0 7px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(hover:hover){
+  button:not([aria-pressed=true]):hover{color:#fff}
+  .scenes button:hover,.modes button:hover{background:#1a3031}
+  .frame input:hover~.divider .handle{background:var(--mint)}
+}
+@media(max-height:850px),(max-width:1250px){
+  :root{--head:58px;--rail:74px;--foot:30px}
+  h1{font-size:25px}h1 svg{width:36px}
+  .scenes{gap:8px}.scenes button{padding:5px 6px;gap:8px}
+  .scenes img{width:36%}.scenes strong{font-size:15px}
+  .scenes small{margin-top:0}.scenes i{display:none}
+}
+@media(max-width:940px),(max-height:700px){
+  .scenes img{width:32%}.scenes button{gap:6px;padding:5px}
+  .scenes strong{font-size:13px}.scenes small{font-size:11px}
+  .modes button{padding:0 10px}.controls{gap:8px}.full{margin-left:12px}
+  .lens .factor{display:none}
+  h1 span{font-size:14px;padding-left:12px;margin-left:10px}
+  footer{font-size:12px}
+}
+@media(max-width:780px) and (orientation:portrait),(max-width:780px) and (min-height:571px),(max-width:480px){
+  body{align-items:start}
+  main{width:94vw;grid-template-columns:1fr auto;grid-template-rows:66px auto 70px auto auto}
+  h1{font-size:23px}h1 span{font-size:14px;margin-left:12px;padding-left:12px}h1 svg{margin-right:8px;width:31px}
+  .full{grid-area:1/2;margin:0;gap:5px;font-size:13px}
+  .frame{grid-row:2}.handle{width:34px}.handle svg{width:20px}
+  .controls{grid-row:3;grid-column:1/-1;display:grid;grid-template-columns:auto 1fr}
+  .modes button{flex:auto;min-height:38px;padding:0 10px;font-size:13px}
+  .scenes{grid-template-columns:1fr 1fr;gap:8px}
+  .scenes button{padding:6px;gap:9px;min-height:59px}
+  .scenes img{width:43%}.scenes strong{font-size:14px}.scenes small{font-size:11px}
+  footer{justify-content:center;flex-wrap:wrap;margin:14px 0 8px}
+}
+@media(max-width:440px){.lens svg,.lens .factor{display:none}.modes button{padding:0 clamp(4px,1.6vw,7px)}}
+@media(max-width:360px){.controls{gap:5px}.modes button{font-size:12px;padding:0 4px}.modes{padding:2px;gap:0}}
+@media(pointer:coarse),(max-width:780px){footer .keys{display:none}footer{justify-content:center}}
+@media(max-width:345px){.scenes small{display:none}.scenes img{width:36%}.scenes button{gap:5px}h1 span{letter-spacing:0}}
+@media(orientation:portrait) and (min-height:670px) and (max-width:740px){
+  .scenes{grid-template-columns:repeat(3,1fr)}
+  main:not(.wide) .scenes button{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:6px 6px 9px}
+  .scenes img{width:100%}
+  .scenes span{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;padding-inline:3px;gap:2px 5px}
+}
+@media(orientation:landscape) and (max-height:570px) and (min-width:481px){
+  main{width:min(97vw,calc((var(--vh) - 16px)*16/9 + 156px));grid-template:36px auto auto/1fr 144px;gap:6px 12px;align-content:center}
+  main:not(.wide) .frame{grid-area:1/1/4/2}
+  main:not(.wide) .full{grid-area:1/2;justify-self:center;margin:0}
+  .controls{grid-area:2/2;flex-direction:column;align-items:stretch;gap:6px}
+  .modes{gap:1px}.modes:not(.lens){flex-direction:column}
+  .lens svg,.lens .factor{display:none}
+  .modes button{flex:auto;font-size:13px;padding:0 6px;min-height:clamp(26px,7vh,36px)}
+  main:not(.wide) .scenes{grid-area:3/2;grid-template-columns:1fr;gap:4px}
+  .scenes button{padding:4px;justify-content:center;min-height:clamp(30px,8.5vh,44px)}
+  h1,.scenes small,.scenes i,footer{display:none}.scenes strong{font-size:13px}.scenes img{width:35px}
+  .handle{width:32px}
+}
+@media(orientation:landscape) and (max-height:470px) and (min-width:481px){
+  main:not(.wide) .scenes{grid-template-columns:repeat(2,1fr)}
+  .scenes button{min-height:36px}.scenes img{display:none}
+}
+main.wide{position:fixed;inset:0;width:100%;height:var(--vh);display:grid;grid-template:1fr/1fr;place-items:center;background:#030709;z-index:5}
+.wide .frame{grid-area:1/1;align-self:center;width:min(100vw,calc(var(--vh)*16/9));border-radius:0}
+.wide h1,.wide footer,.wide .modes:not(.lens),.wide .scenes small,.wide .scenes i,.wide .scenes img{display:none}
+.wide .full,.wide .controls,.wide .scenes{position:absolute;grid-area:auto;z-index:1;background:#081416df;border:1px solid #ffffff36;border-radius:8px;transition:opacity .2s}
+.wide .controls{display:flex;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
+.wide .lens{background:transparent;border:0}
+.wide .lens button{min-height:34px;padding-inline:10px}
+.wide .full{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));padding:0 12px;margin:0;color:white}
+.wide .scenes{bottom:max(12px,env(safe-area-inset-bottom));padding:3px;grid-template-columns:repeat(6,auto);gap:2px;max-width:98vw}
+.wide .scenes button{justify-content:center;min-height:36px;background:transparent;padding:0 clamp(6px,2vw,20px)}
+.wide .scenes button[aria-pressed=true]{background:#24463f}
+.wide .scenes strong{font-size:clamp(12px,2vw,14px)}
+@media(max-width:540px){.wide .scenes{grid-template-columns:repeat(3,1fr)}}
+.wide.quiet .controls:not(:focus-within),.wide.quiet .scenes:not(:focus-within),.wide.quiet .full:not(:focus-visible){opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>
+    <svg viewBox="0 0 48 44" fill="none" stroke="#ade2ca" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 26a20 20 0 1 1 40 0M11 36q13 11 26 0"/>
+      <circle cx="31" cy="14" r="4" fill="#f2c38b" stroke="none"/>
+      <path d="m2 28 10-9 4 3 6-7 10 11 5-4 9 6M10 31q4-3 9 0t10 0 9 0"/>
+    </svg>
+    野水<span>钓手与鱼获</span>
+  </h1>
+  <div class="controls">
+    <div class="modes lens" role="group" aria-label="查看范围" aria-keyshortcuts="Z">
+      <button data-detail="0" aria-pressed="true" title="切换全景与细节 · Z">全景</button>
+      <button data-detail="1" aria-pressed="false" title="切换全景与细节 · Z">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.4" cy="8.4" r="6.2"/><path d="m13 13 5 5M5.6 8.4h5.6m-2.8-2.8v5.6"/></svg>
+        放大细节<span class="factor" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="modes" role="group" aria-label="画面显示方式">
+      <button data-cut="100" aria-pressed="false" title="只看更新前 · End">更新前</button>
+      <button data-cut="50" aria-pressed="true" title="分界线居中 · 0">左右对比</button>
+      <button data-cut="0" aria-pressed="false" title="只看更新后 · Home">更新后</button>
+    </div>
+  </div>
+  <button class="full" aria-keyshortcuts="F" title="全屏切换 · F">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+    <span>全屏</span>
+  </button>
+  <div class="frame">
+    <div class="image" id="after"></div>
+    <div class="image" id="before"></div>
+    <input type="range" min="0" max="100" value="50" aria-label="画面对比分界线" aria-describedby="direction">
+    <div class="divider" aria-hidden="true">
+      <div class="handle"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5m6-10 5 5-5 5"/></svg></div>
+    </div>
+    <div class="notice" role="status"><span>正在读取实机截图…</span><button hidden>重新读取</button></div>
+  </div>
+  <div class="scenes" role="group" aria-label="选择实机场景"></div>
+  <footer>
+    <span id="direction"><b>左侧为更新前，右侧为更新后</b><em></em>拖动画面比较</span>
+    <span class="keys"><b>← →</b> 微调 <b>1 – 6</b> 场景 <b>Z</b> 细节 <b>F</b> 全屏</span>
+    <span>实机截图<em></em><span id="size">1600 × 900</span></span>
+  </footer>
+  <div class="sr" aria-live="polite" id="selection"></div>
+</main>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const main = $('main'), frame = $('.frame'), range = $('input'), full = $('.full');
+const modes = [...document.querySelectorAll('[data-cut]')];
+const lens = [...document.querySelectorAll('[data-detail]')];
+// Crop centres are in the original 1600 × 900 frame. Keep one transform
+// per pair, independent of divider position, viewport and full-screen mode.
+const scenes = [
+  ['握竿待抛','第一人称','River-Ready.png','River-Before-Ready.png',1008,648,2],
+  ['摇轮收线','第一人称','River-Retrieve.png','River-Before-Retrieve.png',1052,674,2],
+  ['扬竿搏鱼','第一人称','River-Fight.png','River-Before-Fight.png',1148,674,2],
+  ['岸边钓手','第三人称','River-Third.png','River-Before-Third.png',520,466,2.5],
+  ['侧后环看','第三人称','River-Orbit.png','River-Before-Orbit.png',852,388,2.25],
+  ['上岸鱼获','近距观察','River-Close.png','River-Before-Close.png',875,455,1.6]
+];
+let scene = 0, generation = 0, detail = false, quietTimer;
+const sceneName = index => scenes[index][0]+' · '+scenes[index][1];
+function setDetail(on){
+  detail = on;
+  const [,,,,x,y,magnification] = scenes[scene];
+  const crop = 'translate('+(50-x*magnification/16)+'%, '+(50-y*magnification/9)+'%) scale('+magnification+')';
+  frame.style.setProperty('--crop',on ? crop : 'none');
+  lens.forEach(button => button.setAttribute('aria-pressed',String((button.dataset.detail==='1')===on)));
+  $('.factor').textContent = magnification+'×';
+  $('#selection').textContent = sceneName(scene)+(on ? '，放大 '+magnification+' 倍' : '，全景');
+}
+lens.forEach(button => {button.onclick = () => setDetail(button.dataset.detail==='1')});
+const buttons = scenes.map(([place,view,src],index) => {
+  const button = document.createElement('button');
+  button.innerHTML = '<img alt=""><span><strong></strong><small></small></span><i aria-hidden="true"></i>';
+  const thumb = button.querySelector('img');
+  thumb.decoding = 'async';
+  thumb.onerror = () => {thumb.hidden = true};
+  thumb.src = src;
+  button.querySelector('strong').textContent = place;
+  button.querySelector('small').textContent = view;
+  button.querySelector('i').textContent = '0'+(index+1);
+  button.title = sceneName(index);
+  button.setAttribute('aria-label',button.title);
+  button.setAttribute('aria-keyshortcuts', String(index+1));
+  button.onclick = () => show(index);
+  $('.scenes').append(button);
+  return button;
+});
+
+function load(src,alt){
+  return new Promise((resolve,reject) => {
+    const image = new Image();
+    image.alt = alt;
+    image.draggable = false;
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(src);
+    image.src = src;
+  });
+}
+async function show(index){
+  const request = ++generation;
+  scene = index;
+  setDetail(detail);
+  const [,,after,before] = scenes[index], name = sceneName(index);
+  buttons.forEach((button,i) => button.setAttribute('aria-pressed',String(i===index)));
+  const notice = $('.notice');
+  notice.querySelector('span').textContent = '正在读取实机截图…';
+  notice.querySelector('button').hidden = true;
+  notice.hidden = false;
+  range.disabled = true;
+  try {
+    const pair = await Promise.all([load(after,name+'，更新后'),load(before,name+'，更新前')]);
+    if(request !== generation) return;
+    const {naturalWidth:w,naturalHeight:h} = pair[0];
+    if(w!==pair[1].naturalWidth || h!==pair[1].naturalHeight || w*9!==h*16){
+      throw new Error('两张截图需要相同尺寸和 16∶9 的画幅，请检查 '+before+' 和 '+after+'。');
+    }
+    $('#size').textContent = w+' × '+h;
+    $('#after').replaceChildren(pair[0]);
+    $('#before').replaceChildren(pair[1]);
+    const thumb = buttons[index].querySelector('img');
+    if(thumb.hidden){thumb.src = after;thumb.hidden = false}
+    range.disabled = false;
+    notice.hidden = true;
+  } catch(file) {
+    if(request !== generation) return;
+    notice.querySelector('span').textContent = file instanceof Error ? file.message : '无法读取 '+file+'，请确认截图与本页在同一文件夹。';
+    notice.querySelector('button').hidden = false;
+  }
+}
+$('.notice button').onclick = () => show(scene);
+function setCut(value){
+  range.value = value;
+  const cut = +range.value;
+  frame.style.setProperty('--cut',cut+'%');
+  frame.toggleAttribute('data-single',cut===100 || cut===0);
+  $('#direction b').textContent = cut===100 ? '当前显示更新前' : cut===0 ? '当前显示更新后' : '左侧为更新前，右侧为更新后';
+  range.setAttribute('aria-valuetext','更新前占 '+cut+'%，更新后占 '+(100-cut)+'%');
+  modes.forEach(button => button.setAttribute('aria-pressed',String(+button.dataset.cut===(cut===0 || cut===100 ? cut : 50))));
+}
+range.oninput = () => setCut(range.value);
+modes.forEach(button => {button.onclick = () => setCut(button.dataset.cut)});
+
+function wake(){
+  if(!main.classList.contains('wide')) return;
+  main.classList.remove('quiet');
+  clearTimeout(quietTimer);
+  quietTimer = setTimeout(() => main.classList.add('quiet'),2500);
+}
+function expand(on){
+  clearTimeout(quietTimer);
+  main.classList.toggle('wide',on);
+  main.classList.remove('quiet');
+  full.querySelector('span').textContent = on ? '退出全屏' : '全屏';
+  full.querySelector('path').setAttribute('d',on ? 'M9 3v6H3m12-6v6h6m-6 12v-6h6M9 21v-6H3' : 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6');
+  wake();
+}
+async function toggleFull(){
+  if(document.fullscreenElement){await document.exitFullscreen();return}
+  if(main.classList.contains('wide')){expand(false);return}
+  if(main.requestFullscreen){
+    try{await main.requestFullscreen();return}catch{}
+  }
+  expand(true);
+}
+full.onclick = toggleFull;
+document.addEventListener('fullscreenchange',() => expand(document.fullscreenElement===main));
+for(const type of ['pointermove','pointerdown','focusin'])main.addEventListener(type,wake,{passive:true});
+document.addEventListener('keydown',event => {
+  if(event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+  const key = event.key;
+  if(/^[1-6]$/.test(key)) show(+key-1);
+  else if(key==='ArrowLeft' || key==='ArrowRight') setCut(+range.value+(key==='ArrowLeft'?-1:1)*(event.shiftKey?10:1));
+  else if(key==='Home' || key==='End' || key==='0') setCut(key==='Home'?0:key==='End'?100:50);
+  else if(key.toLowerCase()==='z' && !event.repeat) setDetail(!detail);
+  else if(key.toLowerCase()==='f' && !event.repeat) toggleFull();
+  else if(key==='Escape' && main.classList.contains('wide') && !document.fullscreenElement) expand(false);
+  else return;
+  event.preventDefault();
+  wake();
+});
+// The first split runs through the reel on the full shot.
+setCut(63);
+show(0);
+</script>
+</body>
+</html>

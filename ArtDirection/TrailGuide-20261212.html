@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>野水 · 林间秘境｜林道探钓图册</title>
+<style>
+:root{--paper:#f7f5eb;--ink:#163f38;--quiet:#506f65;--copper:#a2461d;--line:#163f3836;--mint:#e3ede1;--serif:"Songti SC","STSong","SimSun",serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:16px/1.8 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink)}
+body:has(dialog[open]){overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;padding:0;background:none;border:0}
+button:focus-visible{outline:3px solid #cb662b;outline-offset:4px}
+svg{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+kbd{font:600 .92em/1.4 "Segoe UI",sans-serif;color:inherit;padding:0 .27em;background:#e3ebdf;border:1px solid #cedacc;border-radius:4px;white-space:nowrap}
+h1,h2,p,figure{margin:0}
+.shell{width:min(92%,1560px,calc(146vh + 215px));margin:auto;padding:clamp(17px,3vh,40px) 0 24px}
+header,footer,.brand,.pager,.toolbar,.tools,.section,.index,.info{display:flex;align-items:center}
+header,footer,.toolbar,.index,.info{justify-content:space-between}
+.brand{gap:15px}
+.logo{width:56px;color:#1a5144}
+.brand strong{font:700 32px/1 var(--serif);letter-spacing:.1em}
+h1{font:500 15px/1.3 "Microsoft YaHei",sans-serif;letter-spacing:.22em;padding-left:19px;border-left:1px solid var(--line)}
+.pager{gap:12px}
+.arrows{display:flex;gap:8px}
+.arrows button,.tools button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line)}
+.arrows button:hover{background:var(--ink);color:white}
+.arrows svg,.tools svg,.expand svg{width:21px;height:21px}
+#counter{display:flex;gap:10px;align-items:baseline;margin-right:10px;letter-spacing:.08em;font:15px Georgia,serif;font-variant-numeric:tabular-nums}
+#counter b{font-size:28px;font-weight:400;color:var(--copper)}
+#counter span{color:var(--quiet)}
+main{margin:clamp(16px,2.6vh,36px) 0 clamp(24px,3.5vh,40px)}
+article{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(305px,1fr);background:#fffef6;border:1px solid #173a321f;box-shadow:0 14px 38px #1938310a}
+article[hidden]{display:none}
+figure{position:relative;background:#122b27;align-self:center}
+figure>button{position:relative;display:block;width:100%;cursor:zoom-in;touch-action:pan-y pinch-zoom}
+figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;color:white}
+.expand{position:absolute;right:14px;top:14px;background:#091d18bf;border:1px solid #ffffff66;color:white;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;transition:background .2s}
+figure button:hover .expand{background:#154e40}
+.copy{display:flex;flex-direction:column;justify-content:center;padding:clamp(22px,2.75vw,51px);position:relative;isolation:isolate;overflow:hidden}
+.contour{position:absolute;z-index:-1;right:-62px;top:-42px;width:210px;height:178px;color:#387060;opacity:.095;stroke-width:1.2}
+.section{color:var(--copper);font-size:13px;letter-spacing:.21em;gap:11px;font-weight:600}
+.section:before{content:"";width:26px;height:2px;background:currentColor}
+h2{font:700 clamp(32px,2.8vw,50px)/1.25 var(--serif);letter-spacing:.03em;margin:clamp(12px,1.4vw,23px) 0}
+.copy p{font-size:clamp(15px,1.08vw,18px);line-height:1.9;color:#2f4b43;text-wrap:pretty}
+.copy p+p{margin-top:.85em}
+.copy aside{margin-top:clamp(18px,2.2vw,32px);padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--quiet)}
+.copy aside b{color:var(--copper);font-weight:600;margin-right:10px}
+.index h2{font:600 15px/1.5 "Microsoft YaHei",sans-serif;letter-spacing:.15em;margin:0}
+.index p,footer{color:var(--quiet);font-size:13px}
+.strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(9px,1vw,18px);margin-top:14px}
+.strip button{text-align:left;position:relative;font-size:14px;line-height:1.4}
+.strip img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:2px;margin:0 0 8px;filter:saturate(.8);transition:filter .16s}
+.strip button:hover img,.strip [aria-current] img{filter:none}
+.strip [aria-current] img{outline:3px solid var(--copper);outline-offset:3px}
+.strip [aria-current]{color:var(--copper);font-weight:700}
+.strip button span{font:14px Georgia,serif;color:var(--quiet);margin-right:6px}
+.strip [aria-current] span{color:inherit}
+footer{border-top:1px solid var(--line);margin-top:clamp(14px,2.8vh,34px);padding-top:15px;gap:12px;flex-wrap:wrap}
+footer svg{width:64px;height:20px;color:#649285}
+dialog{width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:none;background:#081d1a;color:#fffef6;--line:#ffffff54}
+dialog[open]{display:flex;flex-direction:column}
+.toolbar{padding:10px clamp(14px,2.4vw,50px);gap:16px}
+.toolbar .arrows button:hover,.tools button:hover{background:#ffffff29}
+.tools{gap:8px}
+#scale{min-width:58px;font-size:14px;text-align:center}
+#caption{font:500 19px/1.5 "Microsoft YaHei",sans-serif;letter-spacing:.04em;flex:1}
+#stage{flex:1;overflow:auto;display:flex;min-height:0;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;background:#051311}
+#stage img{display:block;margin:auto;flex:none;user-select:none;cursor:zoom-in;color:white}
+#stage.zoom{touch-action:none}
+#stage.zoom img{cursor:grab}
+#stage.dragging img{cursor:grabbing}
+.tools #close{margin-left:10px}
+.info{padding:10px 3vw;font-size:14px;color:#c4d9d0}
+@media(min-width:981px) and (max-width:1200px){
+ .copy{padding:20px 24px}
+ .strip button{font-size:13px}
+ .strip button span{font-size:12px;margin-right:4px}
+}
+@media(min-width:981px) and (max-height:900px){
+ .shell{width:min(92%,max(1050px,130vh + 170px));padding:14px 0 6px}
+ main{margin:14px 0 18px}
+ .copy{padding:20px 25px}
+ .copy h2{font-size:clamp(32px,2.65vw,40px);margin:14px 0 16px}
+ .copy p{font-size:clamp(15px,1.07vw,16px);line-height:1.82}
+ .copy aside{margin-top:18px}
+ footer{margin-top:16px;padding-top:10px}
+}
+@media(max-width:980px){
+ .shell{max-width:780px}
+ article{display:block}
+ .copy{padding:22px 28px}
+ .copy aside{margin-top:13px}
+ h2{margin:9px 0 14px}
+ .strip{grid-template-columns:repeat(5,1fr);gap:19px 14px}
+ .expand{width:36px;height:36px;top:9px;right:9px}
+ .info span:last-child{display:none}
+}
+@media(max-width:610px){
+ .shell{padding-top:14px;width:92%}
+ .brand{gap:9px}
+ .brand strong{font-size:23px}
+ .logo{width:37px}
+ h1{font-size:12px;letter-spacing:.05em;padding-left:9px}
+ .pager,.arrows,.tools{gap:5px}
+ #counter{gap:3px;font:12px Georgia;margin:0}
+ #counter b{font-size:19px}
+ .arrows button,.tools button{height:36px;width:36px}
+ .copy{padding:20px}
+ h2{font-size:29px}
+ .index p{font-size:12px}
+ .strip{grid-template-columns:repeat(5,1fr);gap:16px 9px}
+ .strip button{font-size:12px;text-align:center}
+ .strip button span{display:none}
+ .strip [aria-current] img{outline-width:2px;outline-offset:2px}
+ footer{justify-content:center}
+ footer .shortcuts{display:none}
+ .toolbar{flex-wrap:wrap;padding:10px;gap:10px}
+ #caption{flex-basis:100%;text-align:center;font-size:16px;order:-1}
+ .info{justify-content:center}
+}
+@media(max-width:425px){.brand strong{display:none}h1{padding:0;border:0;font-size:14px}}
+@media(max-width:345px){.logo{display:none}.copy{padding:16px}.strip button{font-size:11px}}
+@media(max-height:510px) and (orientation:landscape){
+ .toolbar{padding:5px 12px}
+ .info{display:none}
+ .shell{max-width:90%;padding-top:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+ <defs>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+  <symbol id="maplines" viewBox="0 0 200 170">
+   <path id="ring" d="M104 22C123 23 137 11 147 27S145 57 158 74 169 95 145 116 97 140 78 134 68 95 53 83 24 67 28 47 53 31 61 19 90 21 104 22Z"/>
+   <g style="transform-origin:100px 76px">
+    <use href="#ring" transform="translate(14 13) scale(.84)"/>
+    <use href="#ring" transform="translate(28 25) scale(.68)"/>
+    <use href="#ring" transform="translate(42 37) scale(.52)"/>
+    <use href="#ring" transform="translate(56 49) scale(.36)"/>
+    <use href="#ring" transform="translate(70 61) scale(.2)"/>
+    <use href="#ring" transform="translate(-13 -11) scale(1.16)"/>
+    <use href="#ring" transform="translate(-27 -23) scale(1.32)"/>
+   </g>
+  </symbol>
+ </defs>
+</svg>
+<div class="shell">
+ <header>
+  <div class="brand">
+   <svg class="logo" viewBox="0 0 62 53" aria-hidden="true">
+    <path d="M7 33A24 24 0 1 1 55 33M11 41Q31 59 51 41" stroke-width="2"/>
+    <circle cx="37" cy="18" r="6" fill="#d27735" stroke="none"/>
+    <path d="m2 34 12-9 4 2 8-11 9 11 8-3 6 6 4-3 7 7M12 35q4 3 10 0t10 0 10 0 9 0M21 41q4-3 10 0t10 0" stroke-width="2.4"/>
+   </svg>
+   <strong>野水</strong><h1>林道探钓图册</h1>
+  </div>
+  <div class="pager"><div id="counter"><b>01</b><span>/ 10</span></div>
+   <div class="arrows">
+    <button data-step="-1" aria-label="上一页"><svg><use href="#back"/></svg></button>
+    <button data-step="1" aria-label="下一页"><svg><use href="#next"/></svg></button>
+   </div>
+  </div>
+ </header>
+ <main id="book" aria-live="polite" aria-atomic="true">
+  <article data-tab="启程">
+   <figure><button aria-label="放大查看启程画面"><img src="Trails-Hidden-20261212.png" alt="黄昏时分，钓竿伸向林隐塘的水面，左侧露出一截沉木"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">黄昏 · 林隐塘</div>
+    <h2>林间秘境</h2>
+    <p>记住左边那截沉木。等日头落到树梢，试着把饵送到它旁边。进林前，先去主湖练习第一竿。</p>
+    <p>选「开始钓鱼」，按 <kbd>1</kbd> 到沉木湾。按 <kbd>F</kbd> 对准标点，按住左键蓄力，指针走到绿色区间中央时松手。</p>
+    <aside><b>岸边提示</b>米诺入水后右键匀收一秒，空格轻抽再停。竿尖连顿时，第二下按空格刺鱼。控竿方法见第 06 页。</aside>
+   </div>
+  </article>
+  <article data-tab="地图">
+   <figure><button aria-label="放大查看地图画面"><img src="Trails-Map-20261212.png" alt="林道地图上，橙色与蓝色路线从主湖岸边伸向两片水域"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">寻路 · 主湖</div>
+    <h2>从沉木湾出发</h2>
+    <p>按 <kbd>R</kbd> 收竿或放流。等回到持竿画面，再按 <kbd>M</kbd> 打开林道地图。第一次进林，找到「橙色林道」，点「开始探路」。</p>
+    <p>两条路从同一处出发。一直跟着橙色路桩走，就能找到封面上的小塘。岔路的蓝桩留给下一趟。</p>
+    <aside><b>岸边提示</b>九竿巡钓只开放主湖，结算后再进林。</aside>
+   </div>
+  </article>
+  <article data-tab="林道">
+   <figure><button aria-label="放大查看林道画面"><img src="Trails-Path-20261212.png" alt="第三人称视角下，钓手走在林间小路上，左侧有橙色路桩"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">徒步 · 橙色林道</div>
+    <h2>认准橙色路桩</h2>
+    <p>按 <kbd>C</kbd> 切到第三人称，看看小路两侧的树。按住 <kbd>W</kbd> 前进，配合左 <kbd>Shift</kbd> 奔跑。</p>
+    <p>每过一个弯，轻按 <kbd>F</kbd> 转向下一段。看看画面右下角，离水边的距离会随脚步变化。</p>
+    <aside><b>岸边提示</b>在林道上按 F 找路，抵达水边后按 F 对准标点。</aside>
+   </div>
+  </article>
+  <article data-tab="初见">
+   <figure><button aria-label="放大查看初见画面"><img src="Trails-Arrival-20261212.png" alt="林隐塘水面出现在树木之间，画面上方出现发现新水域的提示"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">抵达 · 林隐塘</div>
+    <h2>沿岸走一圈</h2>
+    <p>看到「发现新水域」，这片水就记在地图上了。沿岸走一段，换个角度看看沉木周围的水色。</p>
+    <p>想试下一竿，按 <kbd>4</kbd> 回东岸，自动换上水面波爬。按 <kbd>F</kbd> 对准水里的标点，像在主湖一样蓄力抛投。</p>
+    <aside><b>岸边提示</b>想自己选饵，收竿后按 Tab 切换。</aside>
+   </div>
+  </article>
+  <article data-tab="跟饵">
+   <figure><button aria-label="放大查看跟饵画面"><img src="Trails-Follow-20261212.png" alt="黄昏塘面，沉木下方有一道追饵的黑影，身后泛出水纹"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">诱鱼 · 水面波爬</div>
+    <h2>看水花后面</h2>
+    <p>水面波爬落水后，先别摇轮。每隔一秒轻点一次 <kbd>空格</kbd>，让水花有时间散开。</p>
+    <p>放大看沉木右半段的下方。那道黑影正朝饵游来。遇到这样的水纹，停一下，给鱼靠近的机会，再把目光移到竿尖。</p>
+    <aside><b>岸边提示</b>深层饵遇到沉木预警就抽起。挂底后松开右键半秒，再按空格解挂。</aside>
+   </div>
+  </article>
+  <article data-tab="顿口">
+   <figure><button aria-label="放大查看顿口画面"><img src="Trails-Strike-20261212.png" alt="鱼在沉木右端和钓竿之间咬饵，画面中央溅起水花"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">刺鱼 · 反向压竿</div>
+    <h2>抓住第二下</h2>
+    <p>看画面正中的水花。竿尖连顿时，第二下按 <kbd>空格</kbd> 刺鱼。鱼向左冲按 <kbd>D</kbd>，向右冲按 <kbd>A</kbd>。下潜按 <kbd>W</kbd> 抬竿，跃起按 <kbd>S</kbd> 压竿。</p>
+    <p>急冲时松开右键，滚轮向下调松泄力。等鱼回气，再向上调紧些，按右键收线。留意大鱼到岸前的最后一搏。</p>
+    <aside><b>岸边提示</b>看见「带到岸边了！」，四秒内按空格抄鱼。</aside>
+   </div>
+  </article>
+  <article data-tab="晨雾">
+   <figure><button aria-label="放大查看晨雾画面"><img src="Trails-Mist-20261212.png" alt="白雾潭的清晨，水边有紫色花朵，远岸在薄雾中"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">清晨 · 白雾潭</div>
+    <h2>岔路往蓝桩走</h2>
+    <p>抄鱼后按 <kbd>P</kbd> 留影，照片保存后按 <kbd>R</kbd> 放流。等重新持竿，按 <kbd>1</kbd> 回沉木湾，再按 <kbd>5</kbd> 追踪蓝色林道。</p>
+    <p>在岔路转向蓝桩。发现白雾潭后，挑个薄雾清晨按 <kbd>5</kbd> 回东岸。往潭心抛旋转亮片，沉到约一米，快收一秒多，停一下，再加速。</p>
+    <aside><b>岸边提示</b>按 Esc 选「环境与设置」。鱼讯日历每段三分钟，手动选天气或时段可以固定环境。</aside>
+   </div>
+  </article>
+  <article data-tab="配装">
+   <figure><button aria-label="放大查看配装画面"><img src="Trails-Workshop-20261212.png" alt="路亚工作室显示钓竿、卷线轮、鱼线、拟饵和性能变化"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">整备 · 路亚工作室</div>
+    <h2>第一笔工坊点</h2>
+    <p>普通鱼入网得 2 个工坊点，奖杯鱼得 3 个。放流后按 <kbd>B</kbd> 进工作室，用 W / S 选部件，A / D 换型号。</p>
+    <p>图中的「逐浪」竿适合远投。贴着石岸钓，可以花 2 点解锁「岩脊」碳线。它更耐磨，抛程略短。</p>
+    <aside><b>岸边提示</b>按 U 解锁或升级会立即扣点。按 Enter 应用整套配装，再按 B 回岸边。</aside>
+   </div>
+  </article>
+  <article data-tab="手记">
+   <figure><button aria-label="放大查看手记画面"><img src="Trails-Notes-20261212.png" alt="野水手记的六项目标与各自的达成条件和工坊点奖励"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">记录 · 野水手记</div>
+    <h2>下一竿的目标</h2>
+    <p>按 <kbd>N</kbd> 看野水手记，按 <kbd>1</kbd> 追踪「三湾准刺」。在主湖三处各上一尾鱼，刺鱼都达到 80% 就能完成。</p>
+    <p>想进林试试另一项挑战？地图里记着两片水域的线索。记得看看天色，也留意鱼喜欢的水层。</p>
+    <aside><b>岸边提示</b>六项目标同时记录，每项首次完成会奖励工坊点。</aside>
+   </div>
+  </article>
+  <article data-tab="留影">
+   <figure><button aria-label="放大查看留影画面"><img src="Trails-Photo-20261212.png" alt="抄鱼入网后拍下的无界面鱼获纪念照"><span class="expand" aria-hidden="true"><svg><use href="#full"/></svg></span></button></figure>
+   <div class="copy">
+    <svg class="contour" aria-hidden="true"><use href="#maplines"/></svg>
+    <div class="section">入网 · 鱼获留影</div>
+    <h2>放流前留影</h2>
+    <p>鱼入网后，用 <kbd>←</kbd> <kbd>→</kbd> 转动鱼身。按 <kbd>V</kbd> 靠近，看一看鳞片上的光，再按 <kbd>P</kbd> 拍一张干净的照片。</p>
+    <p>等保存提示出现，就能换个角度再拍。照片存放在 <b>Saved/Photos</b>，文件名里有日期、地点、鱼种和重量。</p>
+    <aside><b>岸边提示</b>按 R 放流，按 J 查鱼获记录。</aside>
+   </div>
+  </article>
+ </main>
+ <nav aria-labelledby="contents">
+  <div class="index"><h2 id="contents">沿途十景</h2><p>选择缩略图翻页，点大图看细节</p></div>
+  <div class="strip"></div>
+ </nav>
+ <footer>
+  <span>野水　/　林间秘境　·　实机影像</span>
+  <svg viewBox="0 0 80 22" aria-hidden="true"><path d="M1 7q7 6 13 0t13 0 13 0 13 0 13 0 13 0M14 16q6-6 13 0t13 0 13 0 13 0"/></svg>
+  <span class="shortcuts">图册快捷键　　← →　翻页　　 F　放大查看　　 Esc　返回图册</span>
+ </footer>
+</div>
+<dialog aria-labelledby="caption">
+ <div class="toolbar">
+  <div class="arrows">
+   <button data-step="-1" aria-label="上一张"><svg><use href="#back"/></svg></button>
+   <button data-step="1" aria-label="下一张"><svg><use href="#next"/></svg></button>
+  </div>
+  <h2 id="caption" aria-live="polite"></h2>
+  <div class="tools">
+   <button id="less" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+   <span id="scale">100%</span>
+   <button id="more" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+   <button id="fit" aria-label="适应窗口"><svg><use href="#full"/></svg></button>
+   <button id="close" aria-label="返回图册"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+  </div>
+ </div>
+ <div id="stage"><img draggable="false" alt=""></div>
+ <div class="info"><span>点图放大，再点还原　·　放大后拖动查看</span><span>← →　翻页　　 + / −　缩放　　 Esc　返回</span></div>
+</dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), pages=[...document.querySelectorAll('article')];
+const viewer=$('dialog'),stage=$('#stage'),photo=$('#stage img'),strip=$('.strip');
+let current=0,scale=1,drag=null;
+const pad=n=>String(n).padStart(2,'0');
+const buttons=pages.map((page,i)=>{
+ const picture=page.querySelector('img'),button=document.createElement('button');
+ const thumbnail=picture.cloneNode(false);
+ thumbnail.alt='';
+ const number=document.createElement('span');
+ number.textContent=pad(i+1);
+ button.append(thumbnail,number,page.dataset.tab);
+ button.setAttribute('aria-label',number.textContent+' '+page.querySelector('h2').textContent);
+ strip.append(button);
+ button.onclick=()=>{show(i);window.scrollTo(0,0)};
+ page.querySelector('button').onclick=expand;
+ return button;
+});
+function show(index){
+ current=(index+pages.length)%pages.length;
+ pages.forEach((page,i)=>{
+  page.hidden=i!==current;
+  if(i===current)buttons[i].setAttribute('aria-current','page');
+  else buttons[i].removeAttribute('aria-current');
+ });
+ $('#counter b').textContent=pad(current+1);
+ if(viewer.open)loadFrame();
+}
+function loadFrame(){
+ drag=null;
+ stage.classList.remove('dragging');
+ const item=pages[current],picture=item.querySelector('img');
+ $('#caption').textContent=pad(current+1)+'　'+item.querySelector('h2').textContent;
+ photo.alt=picture.alt;
+ photo.src=picture.src;
+ zoom(1);
+}
+function expand(){
+ if(viewer.open){viewer.close();return}
+ viewer.showModal();
+ loadFrame();
+}
+function zoom(next,x,y){
+ const box=stage.getBoundingClientRect();
+ const fx=x===undefined?stage.clientWidth/2:x-box.left,fy=y===undefined?stage.clientHeight/2:y-box.top;
+ const old=photo.getBoundingClientRect();
+ const px=(box.left+fx-old.left)/(old.width||1),py=(box.top+fy-old.top)/(old.height||1);
+ scale=Math.min(5,Math.max(1,next));
+ const aspect=photo.naturalWidth?photo.naturalWidth/photo.naturalHeight:16/9;
+ const width=Math.min(box.width,box.height*aspect)*scale;
+ photo.style.width=width+'px';
+ photo.style.height=(width/aspect)+'px';
+ stage.classList.toggle('zoom',scale>1);
+ stage.scrollLeft=scale===1?0:width*px-fx;
+ stage.scrollTop=scale===1?0:width/aspect*py-fy;
+ $('#scale').textContent=Math.round(scale*100)+'%';
+}
+photo.onload=()=>zoom(scale);
+window.addEventListener('resize',()=>{if(viewer.open)zoom(1)});
+$('#more').onclick=()=>zoom(scale+.5);
+$('#less').onclick=()=>zoom(scale-.5);
+$('#fit').onclick=()=>zoom(1);
+$('#close').onclick=()=>viewer.close();
+viewer.onclose=()=>pages[current].querySelector('button').focus({preventScroll:true});
+for(const button of document.querySelectorAll('[data-step]'))button.onclick=()=>show(current+Number(button.dataset.step));
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+ switch(e.key){
+  case 'ArrowLeft':show(current-1);break;
+  case 'ArrowRight':show(current+1);break;
+  case 'Home':show(0);break;
+  case 'End':show(pages.length-1);break;
+  case 'f':case 'F':if(!e.repeat)expand();break;
+  case '+':case '=':if(!viewer.open)return;zoom(scale+.5);break;
+  case '-':if(!viewer.open)return;zoom(scale-.5);break;
+  case '0':if(!viewer.open)return;zoom(1);break;
+  default:return;
+ }
+ e.preventDefault();
+ if(!viewer.open && !e.target.closest('.arrows')){
+  if(strip.contains(e.target))buttons[current].focus({preventScroll:true});
+  if(window.scrollY>0)window.scrollTo(0,0);
+ }
+});
+stage.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary||e.target!==photo)return;
+ drag={x:e.clientX,y:e.clientY,l:stage.scrollLeft,t:stage.scrollTop};
+ stage.setPointerCapture(e.pointerId);
+};
+stage.onpointermove=e=>{
+ if(!drag||!e.isPrimary||scale===1)return;
+ stage.classList.add('dragging');
+ stage.scrollLeft=drag.l+drag.x-e.clientX;
+ stage.scrollTop=drag.t+drag.y-e.clientY;
+};
+stage.onpointerup=e=>{
+ if(!drag||!e.isPrimary)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ stage.classList.remove('dragging');
+ drag=null;
+ if(Math.hypot(dx,dy)<7)zoom(scale===1?2.5:1,e.clientX,e.clientY);
+ else if(scale===1&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)show(current-Math.sign(dx));
+};
+stage.onpointercancel=()=>{drag=null;stage.classList.remove('dragging')};
+show(0);
+</script>
+</body>
+</html>

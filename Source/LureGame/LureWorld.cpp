@@ -1,9 +1,11 @@
-﻿#include "LureWorld.h"
+#include "LureWorld.h"
 #include "CoveEnvironment.h"
 #include "CoveTerrain.h"
 #include "Kismet/GameplayStatics.h"
 #include "FishingVisuals.h"
 #include "LureSave.h"
+#include "LureBitePlan.h"
+#include "PondLegends.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerInput.h"
 #include "InputKeyEventArgs.h"
@@ -57,6 +59,14 @@ ALurePawn::ALurePawn() {
  PrimaryActorTick.bCanEverTick=true;
  RootComponent=CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("View")); Camera->SetupAttachment(RootComponent);
+ // Open the shadows on the angler and keep bright water from clipping.
+ auto& Grade=Camera->PostProcessSettings;
+ Grade.bOverride_ColorSaturation=true;Grade.ColorSaturation=FVector4(1.f,.97f,.96f,.90f);
+ Grade.bOverride_ColorGammaShadows=true;Grade.ColorGammaShadows=FVector4(.99f,1.014f,1.04f,1.044f);
+ Grade.bOverride_ColorOffsetShadows=true;Grade.ColorOffsetShadows=FVector4(.001f,.002f,.003f,0.f);
+ Grade.bOverride_FilmToe=true;Grade.FilmToe=.44f;
+ Grade.bOverride_VignetteIntensity=true;Grade.VignetteIntensity=.29f;
+ Grade.bOverride_BloomIntensity=true;Grade.BloomIntensity=.24f;
  Camera->SetFieldOfView(80); Camera->SetRelativeLocation(FVector(0,0,170)); Camera->bUsePawnControlRotation=true;
  Rig=CreateDefaultSubobject<USceneComponent>(TEXT("FishingRig")); Rig->SetupAttachment(Camera);
  Rig->SetRelativeLocation(FVector(65,22,-20)); Rig->SetRelativeRotation(FRotator(12,-10,0));
@@ -75,8 +85,23 @@ ALurePawn::ALurePawn() {
  Crank=Make(TEXT("ReelCrank"),TEXT("/Game/LureArt/SM_ReelCrank_Transverse.SM_ReelCrank_Transverse"),Rig);Crank->SetRelativeLocation(FVector(-1,-2.8f,-7.5f));Crank->SetRelativeScale3D(FVector::OneVector);
  for(int i=0;i<16;++i){Blank.Add(Make(FString::Printf(TEXT("Blank%d"),i),TEXT("/Engine/BasicShapes/Cylinder.Cylinder"),Rig));}
  for(int i=0;i<7;++i){Guides.Add(Make(FString::Printf(TEXT("Guide%d"),i),TEXT("/Game/LureArt/SM_Guide.SM_Guide"),Rig));}
+ // Suppress detached first-person shadows and the subpixel braid's
+ // moving shadow invalidations. The third-person rod uses its own mesh.
+ auto Detail=[](UStaticMeshComponent* Piece){
+  Piece->SetCastShadow(false);
+  Piece->SetAffectDistanceFieldLighting(false);
+  Piece->SetVisibleInRayTracing(false);
+ };
+ for(auto* B:Blank)Detail(B);
+ for(auto* G:Guides)Detail(G);
+ for(int i=0;i<Guides.Num();++i){
+  auto* Thread=Make(FString::Printf(TEXT("RunningLine%d"),i),TEXT("/Engine/BasicShapes/Cylinder.Cylinder"),Rig);
+  Detail(Thread);
+  Thread->SetVisibility(false);
+  RunningLine.Add(Thread);
+ }
  for(int i=0;i<24;++i){Line.Add(Make(FString::Printf(TEXT("Line%d"),i),TEXT("/Engine/BasicShapes/Cylinder.Cylinder"),RootComponent));}
- for(int i=0;i<3;++i){Ripples.Add(Make(FString::Printf(TEXT("Ripple%d"),i),TEXT("/Game/LureArt/SM_Guide.SM_Guide"),RootComponent));}
+ for(auto* L:Line)Detail(L);
  Lure=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Lure")); Lure->SetupAttachment(RootComponent);
  Lure->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/LureArt/SM_Minnow.SM_Minnow"))); Lure->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  AutoPossessPlayer=EAutoReceiveInput::Player0;
@@ -85,84 +110,158 @@ void ALurePawn::BeginPlay() {
  Super::BeginPlay(); SetActorLocation(FVector(-550,0,70));
  for(auto* B:Blank) Tint(B,FLinearColor(.015f,.021f,.024f));
  for(auto* L:Line) Tint(L,FLinearColor(.4f,.48f,.42f));
+ // All sections of the same braid share the equipped line colour.
+ for(auto* L:RunningLine)L->SetMaterial(0,Line[0]->GetMaterial(0));
  if(auto* PC=Cast<APlayerController>(GetController())) { PC->SetControlRotation(FRotator(-7,-40,0)); PC->PlayerCameraManager->ViewPitchMin=-75;PC->PlayerCameraManager->ViewPitchMax=70; }
  CaptureMouse();
  PopulateLake();
  ResetCast();
  SessionInit();
+ RestoreTour();
  InitializeAuthoredRig();
+ bAnglerAvailable=InitializeAngler();
+ ApplyTackleLook();
+ UpdatePerspective();
  InitializeShorePresentation();
+ for(TActorIterator<ACoveEnvironment> It(GetWorld());It;++It){Landscape=*It;break;}
+ if(FParse::Param(FCommandLine::Get(),TEXT("LureExpeditionTest")))RunExpeditionTest();
+ if(FParse::Param(FCommandLine::Get(),TEXT("LureSnagTest")))RunSnagTest();
+ if(FParse::Param(FCommandLine::Get(),TEXT("LureProgressionTest")))RunProgressionTest();
+ if(FParse::Param(FCommandLine::Get(),TEXT("LureJourneyTest")))RunJourneyTest();
  if(FParse::Param(FCommandLine::Get(),TEXT("LurePopulationTest"))) RunPopulationTest();
  if(FParse::Param(FCommandLine::Get(),TEXT("LureEncounterTest"))) RunEncounterTest();
  if(FParse::Param(FCommandLine::Get(),TEXT("LureSmokeTest"))) RunSmokeTest();
 }
 void ALurePawn::SetupPlayerInputComponent(UInputComponent* I) {
  Super::SetupPlayerInputComponent(I);
+ BindPad(I);
+ BindWorkshop(I);
+ I->BindKey(EKeys::N,IE_Pressed,this,&ALurePawn::OpenFieldNotes);
+ I->BindKey(EKeys::P,IE_Pressed,this,&ALurePawn::TakeCatchPhoto);
+ I->BindKey(EKeys::M,IE_Pressed,this,&ALurePawn::ToggleMap);
+ I->BindKey(EKeys::Four,IE_Pressed,this,&ALurePawn::GoHidden);
+ I->BindKey(EKeys::Five,IE_Pressed,this,&ALurePawn::GoMist);
 
 
  I->BindAxisKey(EKeys::MouseX,this,&ALurePawn::LookYaw); I->BindAxisKey(EKeys::MouseY,this,&ALurePawn::LookPitch);
- I->BindKey(EKeys::LeftMouseButton,IE_Pressed,this,&ALurePawn::PressCast); I->BindKey(EKeys::LeftMouseButton,IE_Released,this,&ALurePawn::ReleaseCast);
+ I->BindKey(EKeys::LeftMouseButton,IE_Pressed,this,&ALurePawn::PressCast);
+ FInputKeyBinding MouseRelease(FInputChord(EKeys::LeftMouseButton),IE_Released);
+ MouseRelease.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this,[this]{if(!Pad.bCast)ReleaseCast();});
+ I->KeyBindings.Add(MoveTemp(MouseRelease));
  I->BindKey(EKeys::RightMouseButton,IE_Pressed,this,&ALurePawn::ReelStart); I->BindKey(EKeys::RightMouseButton,IE_Released,this,&ALurePawn::ReelStop);
  I->BindKey(EKeys::SpaceBar,IE_Pressed,this,&ALurePawn::Strike); I->BindKey(EKeys::R,IE_Pressed,this,&ALurePawn::ReleaseOrResetCast);
+ I->BindKey(EKeys::One,IE_Pressed,this,&ALurePawn::GoBay);
+ I->BindKey(EKeys::Two,IE_Pressed,this,&ALurePawn::GoReeds);
+ I->BindKey(EKeys::Three,IE_Pressed,this,&ALurePawn::GoPoint);
+ I->BindKey(EKeys::F,IE_Pressed,this,&ALurePawn::AlignCast);
+ I->BindKey(EKeys::Q,IE_Pressed,this,&ALurePawn::GearDown);
+ I->BindKey(EKeys::E,IE_Pressed,this,&ALurePawn::GearUp);
+ I->BindKey(EKeys::J,IE_Pressed,this,&ALurePawn::OpenJournal);
+ I->BindKey(EKeys::G,IE_Pressed,this,&ALurePawn::OpenCollection);
+ I->BindKey(EKeys::Enter,IE_Pressed,this,&ALurePawn::StartFromMenu);
  I->BindKey(EKeys::Tab,IE_Pressed,this,&ALurePawn::SwitchLure);
+ I->BindKey(EKeys::H,IE_Pressed,this,&ALurePawn::ToggleCleanView);
+ I->BindKey(EKeys::C,IE_Pressed,this,&ALurePawn::TogglePerspective);
  I->BindKey(EKeys::V,IE_Pressed,this,&ALurePawn::ToggleObserve);
  I->BindKey(EKeys::Escape,IE_Pressed,this,&ALurePawn::ReleaseMouse);
  I->BindKey(EKeys::MouseScrollUp,IE_Pressed,this,&ALurePawn::DragUp); I->BindKey(EKeys::MouseScrollDown,IE_Pressed,this,&ALurePawn::DragDown);
 }
-void ALurePawn::MoveForward(float V) {
- if(Phase==EFishingPhase::Releasing || (Phase==EFishingPhase::Landed && ActiveFish))return;
- if(V==0 || bObserve || Phase==EFishingPhase::Fighting || Phase==EFishingPhase::Landing) return;
- 
- FVector P=GetActorLocation()+FRotator(0,GetControlRotation().Yaw,0).Vector()*V*220*FrameDelta;
- P.X=FMath::Clamp(P.X,-1300.0f,-240.0f); P.Y=FMath::Clamp(P.Y,-1900.0f,1900.0f); P.Z=Cove::Height(P.X,P.Y); SetActorLocation(P);
+void ALurePawn::MoveForward(float V){if(V)Walk(FRotator(0,GetControlRotation().Yaw,0).Vector()*V);}
+void ALurePawn::MoveRight(float V){if(V)Walk(FRotator(0,GetControlRotation().Yaw+90,0).Vector()*V);}
+bool ALurePawn::FreeLook() const {
+ const auto* PC=Cast<APlayerController>(GetController());
+ return !bMenuOpen && UsingThirdPerson() && ((Pad.bAim && Phase==EFishingPhase::Ready) || (PC && PC->IsInputKeyDown(EKeys::LeftAlt)));
 }
-void ALurePawn::MoveRight(float V) {
- if(Phase==EFishingPhase::Releasing || (Phase==EFishingPhase::Landed && ActiveFish))return;
- if(V==0 || bObserve || Phase==EFishingPhase::Fighting || Phase==EFishingPhase::Landing) return;
- 
- FVector P=GetActorLocation()+FRotationMatrix(FRotator(0,GetControlRotation().Yaw,0)).GetUnitAxis(EAxis::Y)*V*220*FrameDelta;
- P.X=FMath::Clamp(P.X,-1300.0f,-240.0f); P.Y=FMath::Clamp(P.Y,-1900.0f,1900.0f); P.Z=Cove::Height(P.X,P.Y); SetActorLocation(P);
+void ALurePawn::ToggleCleanView(){if(!bMenuOpen)bCleanView=!bCleanView;}
+void ALurePawn::LookYaw(float V) {
+ if(FreeLook()){OrbitYaw=FMath::UnwindDegrees(OrbitYaw+V*Sensitivity*1.6f);return;}
+ if(!bObserve && !bMenuOpen && !(ActiveFish && (Phase==EFishingPhase::Landed || Phase==EFishingPhase::Releasing)))AddControllerYawInput(V*Sensitivity);
 }
-void ALurePawn::LookYaw(float V) { if(!bObserve && !bMenuOpen) AddControllerYawInput(V*Sensitivity); }
-void ALurePawn::LookPitch(float V) { if(!bObserve && !bMenuOpen) AddControllerPitchInput(-V*Sensitivity); }
-void ALurePawn::SetPhase(EFishingPhase N) { Phase=N; PhaseTime=0; }
-void ALurePawn::PressCast() { if(bMenuOpen)return; CaptureMouse(); if(Phase==EFishingPhase::Ready) {Charge=0; SetPhase(EFishingPhase::Charging);} }
+void ALurePawn::LookPitch(float V) {
+ if(FreeLook()){OrbitPitch=FMath::Clamp(OrbitPitch-V*Sensitivity*1.4f,-42.f,32.f);return;}
+ if(!bObserve && !bMenuOpen && !(ActiveFish && (Phase==EFishingPhase::Landed || Phase==EFishingPhase::Releasing)))AddControllerPitchInput(-V*Sensitivity);
+}
+void ALurePawn::SetPhase(EFishingPhase N) {
+ if(N==EFishingPhase::Ready)Pad.bCast=Pad.bReel=Pad.bAbandonArmed=false;
+ if(N!=Phase){
+  if(N==EFishingPhase::Bite){Pad.bBuzzed=false;PadPulse(.28f,.07f);}
+  else if(N==EFishingPhase::Fighting){Pad.SurgeDelay=.48f;PadPulse(.74f,.16f,true);}
+  else if(N==EFishingPhase::Landing)PadPulse(.42f,.14f);
+  else if(N==EFishingPhase::Landed)PadPulse(.50f,.22f,true);
+  else if(N==EFishingPhase::Retrieving && Phase==EFishingPhase::Flying)PadPulse(.19f,.075f);
+ }
+ Phase=N;PhaseTime=0;
+}
+void ALurePawn::PressCast() { if(bMenuOpen)return; if(Phase==EFishingPhase::Ready && !AtBank()){
+  Announce(TEXT("先走到水边"),TrailHint(),2.f);return;
+ }
+ CaptureMouse(); if(Phase==EFishingPhase::Ready) {Feeding.bHit=false;Charge=0;LastCastQuality=0;TourResult.Empty();EventLife=0;SetPhase(EFishingPhase::Charging);} }
 void ALurePawn::ReleaseCast() {
- if(Phase!=EFishingPhase::Charging) return;
- FRotator Aim=GetControlRotation(); Aim.Pitch=FMath::Clamp(Aim.Pitch+22.f,10.f,65.f);
- LurePosition=Camera->GetComponentLocation()+Camera->GetForwardVector()*120;
- Velocity=Aim.Vector()*FMath::Lerp(1100.f,3200.f,Charge); SetPhase(EFishingPhase::Flying); PlayCue(TEXT("Cast")); Charge=0; Notice=TEXT("拟饵已抛出");
+ if(Phase!=EFishingPhase::Charging || Pad.bLost || Pad.bInactive) return;
+ CastPath=PredictCast(Charge);
+ // Start at the hanging lure. Fade the rig offset before the first
+ // quarter-second of flight so the predicted splash never moves.
+ CastStartOffset=(LurePosition-CastPath.Origin).GetClampedToMaxSize(300.);
+ SetPhase(EFishingPhase::Flying);PlayCue(TEXT("Cast"));Charge=0;
 }
-void ALurePawn::ReelStart(){if(!bMenuOpen)Reeling=true;}
+void ALurePawn::ReelStart(){
+ if(!bMenuOpen && (Phase==EFishingPhase::Retrieving || Phase==EFishingPhase::Fighting ||
+    FParse::Param(FCommandLine::Get(),TEXT("LureRigReview"))))Reeling=true;
+}
 void ALurePawn::ReelStop(){if(Reeling)LastReelStop=Clock;Reeling=false;}
 void ALurePawn::Strike() {
  if(bMenuOpen)return;
  if(Phase==EFishingPhase::Bite && ActiveFish) StartFight();
+ else if(Phase==EFishingPhase::Fighting && Fight.TryPump(Reeling)){
+  PadPulse(.46f,.115f);Impact=FMath::Max(.15f,Impact);
+ }
  else if(Phase==EFishingPhase::Landing && ActiveFish) EndFight(true,TEXT(""));
- else if(Phase==EFishingPhase::Retrieving && Clock-LastTwitch>.45f) {LastTwitch=Clock;Impact=.12f; Notice=TEXT("轻抽一下，停顿，等待拟饵下沉。");}
+ else if(Phase==EFishingPhase::Retrieving && Clock-LastTwitch>.45f) {
+  LastTwitch=Clock;TwitchSign*=-1;Impact=.12f;
+  if(LureType==3)SurfaceCue(LurePosition,.8f);
+ }
 }
 void ALurePawn::ResetCast(){
+ Snag=FSnagState();bFreedThisCast=false;Feeding.bHit=false;
  if(ActiveFish){
   const bool Released=Phase==EFishingPhase::Landed || Phase==EFishingPhase::Releasing;
   if(Released)ActiveFish->SetActorLocation(CatchWaterPosition+FVector(0,0,-30));
   ActiveFish->Escape(Released);ReplenishFish(ActiveFish);ActiveFish=nullptr;
  }
  if(bObserve)ToggleObserve();
- if(CatchNet)CatchNet->SetVisibility(false);
+ if(CatchNet)CatchNet->SetVisibility(false,true);
  SetPhase(EFishingPhase::Ready);Charge=0;Tension=0;Interest=0;Reeling=false;Depth=0;
  RodSideInput=RodLiftInput=0;LastReelStop=Clock;LastTwitch=Clock-10;EventLife=0;
- Notice=TEXT("向湖面瞄准，按住左键蓄力，松开抛投。");
+ LastCastQuality=0;Notice=HabitatHint();
+ if(OnTour() && SaveData->TourCastsLeft==0)FinishTour();
 }
-void ALurePawn::SwitchLure(){ if(Phase==EFishingPhase::Ready && !bMenuOpen){LureType=(LureType+1)%5;
- const TCHAR* Names[]={TEXT("SM_Minnow"),TEXT("SM_SoftBait"),TEXT("SM_Spinner"),TEXT("SM_Popper"),TEXT("SM_Jig")};
- Lure->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/LureArt/%s.%s"),Names[LureType],Names[LureType])));Notice=LureName();} }
-void ALurePawn::DragUp(){Drag=FMath::Clamp(Drag+0.05f,0.1f,1.f);}
-void ALurePawn::DragDown(){Drag=FMath::Clamp(Drag-0.05f,0.1f,1.f);}
+void ALurePawn::SwitchLure(){
+ if(Phase==EFishingPhase::Ready && !bMenuOpen)EquipLure((LureType+1)%5);
+}
+void ALurePawn::DragUp(){
+ if(FreeLook()){OrbitRange=FMath::Max(160.f,OrbitRange-22.f);return;}
+ if(!bMenuOpen)Drag=FMath::Clamp(Drag+0.05f,0.1f,1.f);}
+void ALurePawn::DragDown(){
+ if(FreeLook()){OrbitRange=FMath::Min(480.f,OrbitRange+22.f);return;}
+ if(!bMenuOpen)Drag=FMath::Clamp(Drag-0.05f,0.1f,1.f);}
 float ALurePawn::DistanceMetres() const {return FVector::Dist2D(GetActorLocation(),LurePosition)/100.f;}
 void ALurePawn::Tick(float Dt) {
  Super::Tick(Dt); FrameDelta=Dt;
+ TickPad(Dt);
+ UpdateGraphics(Dt);
+ if(FParse::Param(FCommandLine::Get(),TEXT("LureRiseCapture")))RunRiseCapture(Dt);
+ if(FParse::Param(FCommandLine::Get(),TEXT("LureCurrentCapture")))RunCurrentCapture(Dt);
+ if(FParse::Param(FCommandLine::Get(),TEXT("LurePadCapture")))RunPadCapture(Dt);
  if(!bMenuOpen || FParse::Param(FCommandLine::Get(),TEXT("LureMenuCapture")))Clock+=Dt;
+ TickPhoto(Dt);
  UpdateEnvironment(Dt);
+ if(FParse::Param(FCommandLine::Get(),TEXT("LureTrailCapture")))RunTrailCapture(Dt);
+ if(Clock>1 && Clock-Dt<=1){
+  if(FParse::Param(FCommandLine::Get(),TEXT("LurePadTest")))RunPadTest();
+  if(FParse::Param(FCommandLine::Get(),TEXT("LureTrailTest")))RunTrailTest();
+  if(FParse::Param(FCommandLine::Get(),TEXT("LureWorkshopTest")))RunWorkshopTest();
+ }
+ if(FParse::Param(FCommandLine::Get(),TEXT("LureJourneyCapture")))RunJourneyCapture(Dt);
  if(FParse::Param(FCommandLine::Get(),TEXT("LureSessionTest")) && Clock>1 && Clock-Dt<=1)RunSessionTest();
  if(FParse::Param(FCommandLine::Get(),TEXT("LureMenuCapture"))){
   auto At=[&](float T){return Clock>T && Clock-Dt<=T;};
@@ -171,7 +270,13 @@ void ALurePawn::Tick(float Dt) {
   if(At(13))FScreenshotRequest::RequestScreenshot(TEXT("D:/LureGame/Saved/Settings.png"),true,false);
   if(Clock>15)FPlatformMisc::RequestExit(false);
  }
- if(bMenuOpen){Reeling=false;for(auto* L:Line)L->SetVisibility(false);return;}
+ if(bMenuOpen){
+  Reeling=false;Rig->SetVisibility(false,true);Lure->SetVisibility(false);
+  for(auto* L:Line)L->SetVisibility(false);
+  if(!bStarted && bAnglerAvailable)ShowAngler(Dt);
+  else UpdateAngler(0,UsingThirdPerson());
+  return;
+ }
  if(FParse::Param(FCommandLine::Get(),TEXT("LureRigReview"))){
   auto At=[&](float T){return Clock>T && Clock-Dt<=T;};
   if(At(12)) FScreenshotRequest::RequestScreenshot(TEXT("D:/LureGame/Saved/AuthoredRig-Ready.png"),true,false);
@@ -185,7 +290,13 @@ void ALurePawn::Tick(float Dt) {
  if(FParse::Param(FCommandLine::Get(),TEXT("LureShoreCapture")))RunShoreCapture(Dt);
  if(FParse::Param(FCommandLine::Get(),TEXT("LureShoreTest")) && Clock>1 && Clock-Dt<=1)RunShoreTest();
  if(FParse::Param(FCommandLine::Get(),TEXT("LureInputTest")) && Clock>1 && Clock-Dt<=1) RunInputTest();
- if(auto* PC=Cast<APlayerController>(GetController())) { MoveForward(float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S))); MoveRight(float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A))); }
+ if(auto* PC=Cast<APlayerController>(GetController())){
+  const float Forward=float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S));
+  const float Right=float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
+  const FVector Intent=(Forward || Right)?FVector(Forward,Right,0).GetSafeNormal():FVector(Pad.Move.Y,Pad.Move.X,0);
+  if(!Intent.IsNearlyZero())Walk(FRotator(0,GetControlRotation().Yaw,0).RotateVector(Intent));
+ }
+ if(Phase==EFishingPhase::Ready || Phase==EFishingPhase::Charging)UpdateDiscovery();
  if(FParse::Param(FCommandLine::Get(),TEXT("LureCapture"))) {
   static TArray<float> FrameSamples;if(Clock>10)FrameSamples.Add(Dt);
   auto At=[&](float T){return Clock>T && Clock-Dt<=T;};
@@ -215,55 +326,60 @@ void ALurePawn::Tick(float Dt) {
   if(At(61))FScreenshotRequest::RequestScreenshot(TEXT("D:/LureGame/Saved/Night.png"),true,false);
   if(Clock>64){float Sum=0;for(float V:FrameSamples)Sum+=V;FrameSamples.Sort();int Count=FrameSamples.Num();if(Count)UE_LOG(LogTemp,Display,TEXT("LURE_PERF frames=%d avg_ms=%.2f p95_ms=%.2f working_set_mb=%.0f offscreen_capture=true"),Count,Sum/Count*1000,FrameSamples[FMath::Min(Count-1,int(Count*.95f))]*1000,FPlatformMemory::GetStats().UsedPhysical/1048576.0);FPlatformMisc::RequestExit(false);}
  }
- UpdateRig(Dt);
+ const float ReelRate=Phase==EFishingPhase::Retrieving?RetrieveSpeed()/180.f:Phase==EFishingPhase::Fighting && Fight.PumpRemaining>0?1.45f:1.f;
+ if(Reeling)CrankAngle=FMath::Fmod(CrankAngle+Dt*600*ReelRate,360.f);
+ CastLift=FMath::FInterpTo(CastLift,Charge*42.f,Dt,Phase==EFishingPhase::Flying?21.f:13.f);
+ OrbitZoom=FMath::FInterpTo(OrbitZoom,FreeLook()?1.f:0.f,Dt,10.f);
+ if(!FreeLook()){
+  const float Return=FMath::Exp(-Dt*10.f);
+  OrbitYaw*=Return;OrbitPitch*=Return;
+ }
+ UpdatePerspective();
+ UpdateAngler(Dt,UsingThirdPerson());
+ if(UsingThirdPerson())Rig->SetVisibility(false,true);
+ else UpdateRig(Dt);
  const FVector Tip=RodTip();
  if(Phase==EFishingPhase::Ready || Phase==EFishingPhase::Charging) {
-  LurePosition=Tip-FVector(0,0,60); if(Phase==EFishingPhase::Charging) Charge=FMath::Min(PhaseTime/1.5f,1.f);
- } else if(Phase==EFishingPhase::Flying) {
-  Velocity.Z-=980*Dt; LurePosition+=Velocity*Dt;
-  if(LurePosition.Z<=0) {
-   if(LurePosition.X<0 || LurePosition.X>7000 || FMath::Abs(LurePosition.Y)>4000){ResetCast(); Notice=TEXT("落点在岸上，请朝开阔水面抛投。");}
-   else {LurePosition.Z=0; SplashPosition=LurePosition;SplashTime=Clock;LastReelStop=Clock;PlayCue(TEXT("Splash")); SetPhase(EFishingPhase::Retrieving); Notice=TEXT("拟饵入水。右键收线，空格轻抽。");}
-  }
- } else if(Phase==EFishingPhase::Retrieving || Phase==EFishingPhase::Bite) {
-  FVector Toward=GetActorLocation()-LurePosition; Toward.Z=0;
-  const float Speeds[]={180.f,120.f,220.f,110.f,100.f};
-  if(Reeling) LurePosition+=Toward.GetSafeNormal()*Speeds[LureType]*Dt;
-  if(LureType==0)LurePosition.Z=FMath::FInterpTo(LurePosition.Z,Reeling?-80.f:-25.f,Dt,1.5f);
-  else if(LureType==3)LurePosition.Z=2+FMath::Sin(Clock*3)*1.5f;
-  else {float Sink=LureType==4?75.f:(LureType==1?35.f:45.f);LurePosition.Z=FMath::Clamp(LurePosition.Z+Dt*(Reeling?30.f:-Sink),-340.f,-8.f);}
-  Depth=FMath::Max(0.f,-LurePosition.Z/100);
-  if(Clock-LastTwitch<0.3f) LurePosition.Z+=50*Dt;
-  if(DistanceMetres()<3 || LurePosition.X<50){ResetCast(); Notice=TEXT("拟饵已收回，可以再次抛投。");}
-  else if(Phase==EFishingPhase::Bite && PhaseTime>BiteWindow){if(ActiveFish){ActiveFish->Escape();ReplenishFish(ActiveFish);}ActiveFish=nullptr;SetPhase(EFishingPhase::Retrieving);PlayCue(TEXT("Escape"));Announce(TEXT("竿尖的拉力消失了"),HasFishingAssist()?TEXT("下次留意竿尖，在咬口亮区按空格"):TEXT("继续收停，或换个落点再试试"),2.5f);Notice=TEXT("错过咬口，换个节奏再试试。");}
- }
+  LurePosition=Tip-FVector(0,0,60); if(Phase==EFishingPhase::Charging)Charge=1.f-FMath::Abs(FMath::Fmod(PhaseTime/1.5f,2.f)-1.f);
+ } else UpdateLure(Dt);
  TickEncounter(Dt);
  UpdateFish(Dt);
  UpdateCatchPresentation(Dt);
  UpdateShoreCues(Dt);
  Lure->SetVisibility(Phase!=EFishingPhase::Landed && Phase!=EFishingPhase::Releasing);
  Lure->SetWorldLocation(LurePosition);
- Lure->SetWorldRotation((GetActorLocation()-LurePosition).Rotation());
+ FRotator BaitAngle=(GetActorLocation()-LurePosition).Rotation();
+ if(Phase==EFishingPhase::Retrieving){
+  const float Flick=FMath::Max(0.f,1.f-TwitchAge()*3.5f);
+  BaitAngle.Pitch=(LureType==4 && !Reeling?-28.f:0.f)+Flick*36.f;
+  BaitAngle.Yaw+=TwitchSign*Flick*55.f+(Reeling?FMath::Sin(Clock*RetrieveSpeed()*.1f)*9.f:0.f);
+  if(Reeling && LureType==2)BaitAngle.Roll=Clock*880.f;
+ }
+ Lure->SetWorldRotation(BaitAngle);
  if(bObserve && ActiveFish){
   FVector Focus=ActiveFish->GetActorLocation();FVector Eye;
   if(Phase==EFishingPhase::Landed){
-   Eye=Focus+CatchDisplayTransform.TransformVectorNoScale(FVector(0,58,58));
-   Focus-=CatchDisplayTransform.TransformVectorNoScale(FVector(12,0,0));
-  }else{Eye=Focus+FVector(-90,145,55);Eye.Z=FMath::Min(Focus.Z+25,-30.f);}
+   Eye=Focus+CatchDisplayTransform.TransformVector(FVector(0,13,59));
+   Focus-=CatchDisplayTransform.TransformVector(FVector(8,0,0));
+  }else{
+   Eye=Cove::Constrain(Focus+FVector(-90,145,55),Spot,155.f);
+   Eye.Z=FMath::Clamp(Focus.Z+25,double(Cove::Height(Eye.X,Eye.Y)+8.f),-30.);
+  }
   Camera->SetWorldLocation(Eye);Camera->SetWorldRotation((Focus-Eye).Rotation());
- }else if(bObserve){FVector Eye=LurePosition+FVector(-120,-180,45);Camera->SetWorldLocation(Eye);Camera->SetWorldRotation((LurePosition-Eye).Rotation());}
+ }else if(bObserve){
+  FVector Eye=Cove::Constrain(LurePosition+FVector(-120,-180,45),Spot,155.f);
+  Eye.Z=FMath::Clamp(Eye.Z,double(Cove::Height(Eye.X,Eye.Y)+8.f),-25.);
+  Camera->SetWorldLocation(Eye);Camera->SetWorldRotation((LurePosition-Eye).Rotation());
+ }
  for(int i=0;i<Line.Num();++i){
+  if(Phase==EFishingPhase::Landed || Phase==EFishingPhase::Releasing){Line[i]->SetVisibility(false);continue;}
   float A=float(i)/Line.Num(),B=float(i+1)/Line.Num();
   auto Point=[&](float T){return FMath::Lerp(Tip,LurePosition,T)-FVector(0,0,FMath::Sin(T*PI)*(Phase==EFishingPhase::Fighting?8:35));};
   FVector P=Point(A),Q=Point(B),D=Q-P;
-  Line[i]->SetWorldLocation((P+Q)*.5f);Line[i]->SetWorldRotation(FRotationMatrix::MakeFromZ(D).Rotator());
-  Line[i]->SetWorldScale3D(FVector(.0012f,.0012f,D.Size()/100));Line[i]->SetVisibility(Phase!=EFishingPhase::Landed && Phase!=EFishingPhase::Releasing);
+  Line[i]->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(D).ToQuat(),(P+Q)*.5f,FVector(.0012f,.0012f,D.Size()/100)));
+  Line[i]->SetVisibility(true);
  }
- for(int i=0;i<Ripples.Num();++i){
-  const float Age=Clock-SplashTime-i*.15f;float Radius=8+Age*75;
-  Ripples[i]->SetVisibility(Age>=0 && Age<1.8f);Ripples[i]->SetWorldLocation(SplashPosition+FVector(0,0,3+i*.15f));
-  Ripples[i]->SetWorldRotation(FRotator(90,0,0));Ripples[i]->SetWorldScale3D(FVector(Radius,Radius,Radius*.07f));
- }
+
 }
 void ALurePawn::CaptureMouse(){
  if(auto* PC=Cast<APlayerController>(GetController())){
@@ -272,29 +388,77 @@ void ALurePawn::CaptureMouse(){
  }
 }
 void ALurePawn::ReleaseMouse(){
- if(bMenuOpen){if(bStarted)MenuAction(TEXT("play"));return;}
+ if(bMenuOpen){if(MenuPage)MenuPage=0;else if(bStarted)MenuAction(TEXT("play"));return;}
  if(Phase==EFishingPhase::Charging)ResetCast();
- bMenuOpen=true;MenuPage=0;Reeling=false;Rig->SetVisibility(false,true);SaveSession();
+ ReelStop();PadPage=-1;bMenuOpen=true;MenuPage=0;Rig->SetVisibility(false,true);SaveSession();
  if(auto* PC=Cast<APlayerController>(GetController())){PC->SetInputMode(FInputModeGameAndUI());PC->bShowMouseCursor=true;}
 }
 void ALurePawn::ToggleObserve(){
  if(!bObserve && (Phase==EFishingPhase::Releasing || bMenuOpen))return;
  if(!bObserve && Phase!=EFishingPhase::Landed && !HasFishingAssist()){
-  Notice=TEXT("岸钓模式：留意竿线。Esc → 设置可开启水下观察辅助。");return;
+  Announce(TEXT("水下观察未开启"),TEXT("在 Esc 菜单的环境与设置中开启钓鱼辅助"),2.2f);return;
  }
  if(!bObserve && (Phase==EFishingPhase::Ready || Phase==EFishingPhase::Charging || Phase==EFishingPhase::Flying))return;
- bObserve=!bObserve;Camera->bUsePawnControlRotation=!bObserve;
+ bObserve=!bObserve;Camera->bUsePawnControlRotation=!bObserve && !UsingThirdPerson();
  if(bObserve && Phase!=EFishingPhase::Landed){for(TActorIterator<AExponentialHeightFog> I(GetWorld());I;++I){I->GetComponent()->SetFogDensity(.16f);I->GetComponent()->SetFogHeightFalloff(.001f);I->GetComponent()->SetFogInscatteringColor(FLinearColor(.015f,.095f,.075f));}}
  else {ApplyEnvironment();for(TActorIterator<AExponentialHeightFog> I(GetWorld());I;++I)I->GetComponent()->SetFogHeightFalloff(.16f);}Rig->SetVisibility(!bObserve,true);
- if(!bObserve){Camera->SetRelativeLocation(FVector(0,0,170));Camera->SetRelativeRotation(FRotator::ZeroRotator);}
+ if(!bObserve)UpdatePerspective();
+}
+bool ALurePawn::UsingThirdPerson() const {
+ return bAnglerAvailable && SaveData && SaveData->bThirdPerson && !bObserve &&
+  Phase!=EFishingPhase::Landed && Phase!=EFishingPhase::Releasing;
+}
+void ALurePawn::TogglePerspective(){
+ if(!SaveData)return;
+ if(!bAnglerAvailable){
+  Announce(TEXT("钓手模型未加载"),TEXT("继续使用第一人称"),2.f);return;
+ }
+ OrbitYaw=OrbitPitch=OrbitZoom=0;
+ SaveData->bThirdPerson=!SaveData->bThirdPerson;
+ if(bObserve && Phase!=EFishingPhase::Landed)ToggleObserve();
+ UpdatePerspective();SaveSession();
+}
+void ALurePawn::ShowAngler(float Dt){
+ // A moving camera for the title only. Do not advance fish or cast timers.
+ ShowTime+=Dt;
+ UpdateAngler(Dt,true);
+ Camera->bUsePawnControlRotation=false;
+ Camera->SetFieldOfView(59.f);
+ const float Arc=FMath::Sin(ShowTime*.13f);
+ const FRotator Orbit(-5.5,GetControlRotation().Yaw-32+4*Arc,0);
+ const FVector Right=FRotationMatrix(Orbit).GetUnitAxis(EAxis::Y);
+ const FVector Pivot=GetActorLocation()+FVector(0,0,134.f+1.4f*Arc);
+ Camera->SetWorldLocationAndRotation(Pivot-Orbit.Vector()*251.+Right*22.,Orbit);
+}
+void ALurePawn::UpdatePerspective(){
+ if(bObserve)return;
+ const FRotator Aim=GetControlRotation().GetNormalized();
+ const bool Third=UsingThirdPerson();
+ Camera->SetFieldOfView(80.f);
+ Camera->bUsePawnControlRotation=!Third;
+ if(Third){
+  // Rotate the camera around the upper torso. Aim and the lure trajectory
+  // are independent of shoulder offset and changing the camera mid-cast.
+  const FRotator Orbit(FMath::Clamp(-13.+(Aim.Pitch+7.)*.62+OrbitPitch,-57.,12.),Aim.Yaw+OrbitYaw,0);
+  const FVector Right=FRotationMatrix(Orbit).GetUnitAxis(EAxis::Y);
+  const float Blend=FMath::Max(OrbitZoom,FMath::SmoothStep(0.f,30.f,FMath::Abs(OrbitYaw)+FMath::Abs(OrbitPitch)));
+  const FVector Pivot=GetActorLocation()+FVector(0,0,141.f-28.f*Blend);
+  FVector Eye=Pivot-Orbit.Vector()*FMath::Lerp(332.f,OrbitRange,Blend)+Right*(107.f-107.f*Blend);
+  Eye.Z=FMath::Max(Eye.Z,double(Cove::Height(Eye.X,Eye.Y)+55.f));
+  Camera->SetWorldLocationAndRotation(Eye,Orbit);
+ }else{
+  Camera->SetRelativeLocation(FVector(0,0,170));
+  Camera->SetWorldRotation(Aim);
+ }
 }
 void ALurePawn::UpdateRig(float Dt){
  Rig->SetVisibility(!bObserve && Phase!=EFishingPhase::Landed && Phase!=EFishingPhase::Releasing,true);
- CrankAngle+=Reeling?Dt*600:0;
- float Kick=Phase==EFishingPhase::Flying?FMath::Exp(-PhaseTime*7)*18:0;
+ const float Twitch=FMath::Clamp(TwitchAge()/.33f,0.f,1.f);
+ const float Snap=FMath::Sin(PI*Twitch)*FMath::Square(1.f-Twitch)*16.f;
+ float Kick=Phase==EFishingPhase::Flying?FMath::Sin(PI*FMath::Min(PhaseTime/.38f,1.f))*FMath::Exp(-PhaseTime*4)*24:0;
  if(bUseAuthoredRig){
   Rig->SetRelativeLocation(FVector(0,0,FMath::Sin(Clock*1.8f)*.25f));
-  Rig->SetRelativeRotation(FRotator(Charge*48-Kick-RodLoad()*8+RodLiftInput*8+Impact*2,RodSideInput*7,-RodSideInput*5));
+  Rig->SetRelativeRotation(FRotator(CastLift-Kick+Snap+PumpLift()*12.f-RodLoad()*8+RodLiftInput*8+Impact*2,RodSideInput*7+Snap*.45f*TwitchSign,-RodSideInput*5));
   for(auto* Old:{Rod,RightArm,LeftArm,Crank})Old->SetVisibility(false);
   AuthoredRig->SetVisibility(!bObserve && Phase!=EFishingPhase::Landed && Phase!=EFishingPhase::Releasing);
   AuthoredRig->SetPosition(FMath::Fmod(CrankAngle/360.f*2.f,2.f),false);
@@ -305,17 +469,29 @@ void ALurePawn::UpdateRig(float Dt){
   for(int i=0;i<Blank.Num();++i){
    float A=float(i)/Blank.Num(),B=float(i+1)/Blank.Num();
    FVector P=Origin+Axis*(18+A*192)+Bend*A*A,Q=Origin+Axis*(18+B*192)+Bend*B*B,D=Q-P;
-   Blank[i]->SetWorldLocation((P+Q)*.5f);Blank[i]->SetWorldRotation(FRotationMatrix::MakeFromZ(D).Rotator());
-   float Radius=FMath::Lerp(.007f,.0013f,A);Blank[i]->SetWorldScale3D(FVector(Radius,Radius,D.Size()/100+.001f));
+   const float Radius=FMath::Lerp(.007f,.0013f,A);
+   Blank[i]->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(D).ToQuat(),(P+Q)*.5f,FVector(Radius,Radius,D.Size()/100+.001f)));
   }
+  const FTransform Rotor=AuthoredRig->GetSocketTransform(TEXT("FP_Rotor"));
+  const FVector Down=(Rotor.GetLocation()-Origin-Axis*3.1).GetSafeNormal();
+  FVector Start=Rotor.TransformPositionNoScale(RollerLocal);
   for(int i=0;i<Guides.Num();++i){
-   float A=float(i+1)/Guides.Num();Guides[i]->SetWorldLocation(Origin+Axis*(18+A*192)+Bend*A*A-Camera->GetUpVector()*1.2f);
-   Guides[i]->SetWorldRotation(FRotationMatrix::MakeFromX(Axis).Rotator());Guides[i]->SetWorldScale3D(FVector(1-A*.7f));
+   const float A=float(i+1)/Guides.Num();
+   const float Scale=1-A*.70f;
+   const FVector Tangent=(Axis+Bend*(A/96.f)).GetSafeNormal();
+   const FVector Out=FVector::VectorPlaneProject(Down,Tangent).GetSafeNormal();
+   const FVector Seat=Origin+Axis*(18+A*192)+Bend*A*A;
+   const FVector End=Seat+Out*(Scale*.91f+FMath::Lerp(.35f,.065f,A));
+   Guides[i]->SetWorldTransform(FTransform(FRotationMatrix::MakeFromX(Tangent).ToQuat(),End,FVector(Scale)));
+   const FVector Run=End-Start;
+   RunningLine[i]->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(Run).ToQuat(),(Start+End)*.5,FVector(.00062f,.00062f,Run.Size()/100)));
+   Start=End;
   }
   return;
  }
- Rig->SetRelativeRotation(FRotator(8+Charge*48-Kick-Tension*8,-12,0));
+ Rig->SetRelativeRotation(FRotator(8+Charge*48-Kick+PumpLift()*12.f-Tension*8,-12,0));
  Rig->SetRelativeLocation(FVector(65,22,-20+FMath::Sin(Clock*1.8f)*.25f));
+ for(auto* L:RunningLine)L->SetVisibility(false);
  // A spinning-reel crank turns about the transverse spindle, not the rod axis.
  Crank->SetRelativeRotation(FRotator(CrankAngle,0,0));
  // Follow the exported knob through the actual crank transform, including
@@ -332,8 +508,8 @@ void ALurePawn::UpdateRig(float Dt){
  for(int i=0;i<Guides.Num();++i){float A=float(i+1)/Guides.Num();Guides[i]->SetRelativeLocation(FVector(18+A*192,0,-Tension*42*A*A-1.2f));Guides[i]->SetRelativeScale3D(FVector(1-A*.7f));}
 }
 void ALurePawn::InitializeAuthoredRig(){
- auto* Mesh=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/FirstPerson/AuthoredLegacy/SK_AuthoredFishingRig.SK_AuthoredFishingRig"));
- auto* Animation=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/FirstPerson/AuthoredLegacy/A_AuthoredReel.A_AuthoredReel"));
+ auto* Mesh=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Fishing/RiverRig/SK_JourneyRig.SK_JourneyRig"));
+ auto* Animation=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Fishing/RiverRig/A_JourneyReel.A_JourneyReel"));
  if(!Mesh || !Animation){UE_LOG(LogTemp,Error,TEXT("AUTHORED_RIG: mesh or animation missing"));return;}
  AuthoredRig->SetSkeletalMeshAsset(Mesh);AuthoredRig->SetAnimationMode(EAnimationMode::AnimationSingleNode);
  AuthoredRig->SetAnimation(Animation);AuthoredRig->SetPosition(0,false);
@@ -341,6 +517,14 @@ void ALurePawn::InitializeAuthoredRig(){
  auto Point=[&](const TCHAR* Name){return AuthoredRig->GetSocketTransform(Name,RTS_Component).GetLocation();};
  FVector Eye=Point(TEXT("FP_View")),Forward=Point(TEXT("FP_Aim"))-Eye,Up=Point(TEXT("FP_Up"))-Eye;
  if(Forward.Size()<10 || Up.Size()<10){UE_LOG(LogTemp,Error,TEXT("AUTHORED_RIG: invalid camera markers"));return;}
+ // Recover the roller in the spinning rotor's local frame. Using the
+ // authored rods and reel centres keeps this independent of FBX handedness.
+ const FVector Base=Point(TEXT("FP_Rod"));
+ const FVector Axial=(Point(TEXT("FP_Tip"))-Base).GetSafeNormal();
+ const FVector Down=(Point(TEXT("FP_Rotor"))-Base-Axial*3.1).GetSafeNormal();
+ const FVector Port=(Point(TEXT("FP_Crank"))-Base+Axial-Down*7.5).GetSafeNormal();
+ const FVector Eyelet=Base+Axial*7.12+Port*3.75+Down*8.53;
+ RollerLocal=AuthoredRig->GetSocketTransform(TEXT("FP_Rotor"),RTS_Component).InverseTransformPositionNoScale(Eyelet);
  const FTransform View(FRotationMatrix::MakeFromXZ(Forward,Up).ToQuat(),Eye);
  if(FParse::Param(FCommandLine::Get(),TEXT("LureRigReview"))){
   const FVector Right0=Point(TEXT("hand_r")),Left0=Point(TEXT("hand_l")),Rod0=Point(TEXT("FP_Rod"));
@@ -349,33 +533,43 @@ void ALurePawn::InitializeAuthoredRig(){
   UE_LOG(LogTemp,Display,TEXT("AUTHORED_ANIMATION %s left_travel_cm=%.3f right_drift_cm=%.5f rod_drift_cm=%.5f"),LeftTravel>1.f && RightDrift<.1f && RodDrift<.1f?TEXT("PASS"):TEXT("FAIL"),LeftTravel,RightDrift,RodDrift);
   AuthoredRig->SetPosition(0,false);AuthoredRig->TickAnimation(0,false);AuthoredRig->RefreshBoneTransforms();
  }
- FTransform Placement=View.Inverse();Placement.AddToTranslation(FVector(12,12,-9));
+ FTransform Placement=View.Inverse();Placement.AddToTranslation(FVector(14,12,-5.7f));
  AuthoredRig->SetRelativeTransform(Placement);bUseAuthoredRig=true;
  UE_LOG(LogTemp,Display,TEXT("AUTHORED_RIG: active bones=%d view=%s forward_length=%.3f rod_length=%.3f"),AuthoredRig->GetNumBones(),*Eye.ToString(),Forward.Size(),(Point(TEXT("FP_Tip"))-Point(TEXT("FP_Rod"))).Size());
 }
 FVector ALurePawn::RodTip() const{
+ if(UsingThirdPerson())return AnglerTip;
  return bUseAuthoredRig?AuthoredRig->GetSocketLocation(TEXT("FP_Tip"))+RodBend():
   Rig->GetComponentTransform().TransformPosition(FVector(210,0,-Tension*42));
 }
 void ALurePawn::UpdateFish(float Dt){
- const float Speeds[]={180.f,120.f,220.f,110.f,100.f};
- FLurePresentation Presentation;Presentation.RetrieveSpeed=Reeling?Speeds[LureType]:0;
+ UpdateFishWater();
+ FLurePresentation Presentation;Presentation.RetrieveSpeed=Reeling?RetrieveSpeed():0;
  Presentation.PauseSeconds=Reeling?0:Clock-LastReelStop;Presentation.TwitchAge=Clock-LastTwitch;Presentation.LureType=LureType;
+ // A short-term activity boost applies to local ordinary fish. A poor
+ // presentation must still pass species, depth, cover and commitment tests.
+ const int32 Day=SaveData?SaveData->FishingDayIndex:0;
+ const bool LocalPlan=SaveData && !OnTour() && Phase==EFishingPhase::Retrieving;
+ const float Activity=LocalPlan?BitePlan::ActivityAt(Spot,TimeOfDay,Weather,Day):1.f;
+ const bool Matched=LocalPlan && LureType==BitePlan::LureAt(Spot,TimeOfDay,Weather,Day);
+ const float LocalRate=Activity*(Matched && Activity!=1.f?1.08f:1.f);
+ const float Base=(Weather==3?1.2f:1.f)*(TimeOfDay==0||TimeOfDay==2?1.15f:.8f);
  ALureFish* Responding=nullptr;float BestResponse=MAX_flt;
- if(Phase==EFishingPhase::Retrieving)for(auto* F:Fish){
+ if(Phase==EFishingPhase::Retrieving && !Snag.bStuck)for(auto* F:Fish){
   if(!IsValid(F) || F->HabitatIndex<0 || !F->CanRespondToLure(LurePosition))continue;
-  const bool Following=F->Behavior==EFishBehavior::Following || F->Behavior==EFishBehavior::Hesitating || F->Behavior==EFishBehavior::Attacking;
-  const float Score=FVector::DistSquared(F->GetActorLocation(),LurePosition)*(Following?.08f:1.f);
+  const float Score=F->ResponseScore(LurePosition,Presentation);
   if(Score<BestResponse){BestResponse=Score;Responding=F;}
  }
  for(auto* F:Fish){
   if(!IsValid(F))continue;
   if(F==ActiveFish && (Phase==EFishingPhase::Fighting || Phase==EFishingPhase::Bite || Phase==EFishingPhase::Landing)){F->SetHooked(LurePosition,Clock);continue;}
   if(F==ActiveFish && (Phase==EFishingPhase::Landed || Phase==EFishingPhase::Releasing))continue;
-  F->Activity=(Weather==3?1.2f:1.f)*(TimeOfDay==0||TimeOfDay==2?1.15f:.8f)*(LureType==F->Species%5?1.3f:1.f);
-  bool Attack=F->Simulate(Dt,LurePosition,Phase==EFishingPhase::Retrieving && (F->HabitatIndex<0 || F==Responding),Presentation);
-  if(Attack && Phase==EFishingPhase::Retrieving){ActiveFish=F;BiteWindow=F->StrikeWindow;SetPhase(EFishingPhase::Bite);ReelStop();SplashPosition=LurePosition;SplashPosition.Z=0;SplashTime=Clock;PlayCue(TEXT("Bite"));Impact=.7f;Notice=TEXT("咬口！按空格刺鱼！");UE_LOG(LogTemp,Display,TEXT("ENCOUNTER_BITE species=%d window=%.2f natural=true"),F->Species,BiteWindow);}
-  else if(Phase==EFishingPhase::Retrieving && F->InterestLevel>.4f && Clock-LastFollowCue>5.f && FVector::Dist2D(F->GetActorLocation(),LurePosition)<550){
+  F->Activity=F->LegendId==PondLegends::GiantId?1.32f:
+   Base*(F->HabitatIndex==Spot && F->LegendId<0?LocalRate:1.f);
+  bool Attack=F->Simulate(Dt,LurePosition,Phase==EFishingPhase::Retrieving && !Snag.bStuck && (F->HabitatIndex<0 || F==Responding),Presentation);
+  ShowPursuit(F,Attack);
+  if(Attack && Phase==EFishingPhase::Retrieving && !Snag.bStuck){EventLife=0;ActiveFish=F;BiteWindow=F->StrikeWindow;SetPhase(EFishingPhase::Bite);ReelStop();SplashPosition=LurePosition;SplashPosition.Z=0;SplashTime=Clock;PlayCue(TEXT("Bite"));Impact=.7f;Notice=TEXT("咬口！按空格刺鱼！");UE_LOG(LogTemp,Display,TEXT("ENCOUNTER_BITE species=%d window=%.2f natural=true"),F->Species,BiteWindow);}
+  else if(Phase==EFishingPhase::Retrieving && !Snag.bStuck && F->InterestLevel>.4f && Clock-LastFollowCue>5.f && FVector::Dist2D(F->GetActorLocation(),LurePosition)<550){
    LastFollowCue=Clock;
    if(F->GetActorLocation().Z>-125.f){SplashPosition=F->GetActorLocation();SplashPosition.Z=0;SplashTime=Clock;SurfaceCue(F->GetActorLocation(),.65f);}
    if(HasFishingAssist())Announce(F->Behavior==EFishBehavior::Hesitating?TEXT("它在犹豫…"):TEXT("水下有动静"),TEXT("试试停顿，给它一个攻击机会"),1.8f,.07f);
@@ -512,12 +706,13 @@ void ALurePawn::RunInputTest(){
   SetPhase(EFishingPhase::Landed);
   SetActorLocation(FVector(-550,0,Cove::Height(-550,0)));
   PC->SetControlRotation(FRotator::ZeroRotator);
-  auto ToggleObservation=[&](){
-   PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::V,IE_Pressed,1));
+  auto TapKey=[&](FKey Key){
+   PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key,IE_Pressed,1));
    PC->PlayerInput->ProcessInputStack({InputComponent},FrameDelta,false);
-   PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::V,IE_Released,0));
+   PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key,IE_Released,0));
    PC->PlayerInput->ProcessInputStack({InputComponent},FrameDelta,false);
   };
+  auto ToggleObservation=[&](){TapKey(EKeys::V);};
   auto StepMovementAndLook=[&](){
    PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseX,IE_Axis,1,1));
    PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseY,IE_Axis,.5f,1));
@@ -526,6 +721,28 @@ void ALurePawn::RunInputTest(){
    MoveForward(float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S)));
    MoveRight(float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A)));
   };
+  SetPhase(EFishingPhase::Ready);
+  TapKey(EKeys::C);TapKey(EKeys::H);
+  Check(UsingThirdPerson() && bCleanView,TEXT("C and H switch camera and hide interface"));
+  PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftAlt,IE_Pressed,1));
+  for(int I=0;I<8;++I)StepMovementAndLook();
+  const float DragBefore=Drag;
+  TapKey(EKeys::MouseScrollUp);
+  Check(OrbitRange<304 && DragBefore==Drag,TEXT("free look zoom leaves reel drag unchanged"));
+  TapKey(EKeys::MouseScrollDown);
+  Check(FreeLook() && FMath::Abs(OrbitYaw)>.1f && PC->GetControlRotation().IsNearlyZero(.01),TEXT("orbit inspects the angler without steering cast"));
+  PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftAlt,IE_Released,0));
+  PC->PlayerInput->ProcessInputStack({InputComponent},FrameDelta,false);
+  TapKey(EKeys::C);TapKey(EKeys::H);
+  Check(!UsingThirdPerson() && !bCleanView && OrbitYaw==0,TEXT("return to first person and restore interface"));
+  // Observation during a retrieve suspends normal walking. During the
+  // trophy presentation the angler stays planted even outside close-up.
+  const FVector OnShore=GetActorLocation();
+  SetPhase(EFishingPhase::Landed);
+  MoveForward(1);MoveRight(1);
+  Check(GetActorLocation().Equals(OnShore,.001f),TEXT("holding the net blocks walking even outside inspection"));
+  TGuardValue<bool> EnableObservation(SaveData->bFishingAssist,true);
+  SetPhase(EFishingPhase::Retrieving);
   ToggleObservation();
   Check(bObserve && !Camera->bUsePawnControlRotation,TEXT("V enters observation mode"));
   const FRotator ObservedRotation=PC->GetControlRotation();
@@ -574,7 +791,3 @@ void ALurePawn::RunInputTest(){
  }
  UE_LOG(LogTemp,Display,TEXT("LURE_INPUT COMPLETE failures=%d"),Failures);FPlatformMisc::RequestExitWithStatus(false,Failures?1:0);
 }
-
-
-
-

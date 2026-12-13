@@ -18,3 +18,32 @@ with UE 5.8. These Epic-derived parts remain subject to the Unreal Engine licens
 they are not CC0. The visible human mesh and skin retain the MakeHuman/Mindfront
 credits above. The fishing pose solver, reeling motion, mesh fitting and weighted
 jacket are project modifications.
+
+The Journey update retains the authored first-person skeleton and left-hand
+motion, with new right-arm keyframes in `A_JourneyReel`. The new gloves are fitted to that mesh. The glove seams, wrist
+guards, cork grip, reel, third-person angler, additional bank cover and the
+bass, pike and trout meshes and textures were created for this project.
+Rebuild scripts are under `Tools/build_journey_*.py`. The original perch
+source and the licensing of the first-person skeleton remain as described above.
+
+## Field scenery and sky
+
+[Poly Haven](https://polyhaven.com/license) publishes the following assets under
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
+The three source files are in `ArtSource/Field/`.
+
+| Source and contributors | Local file | Use in Field |
+| --- | --- | --- |
+| [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) · Rob Tuytel (photography), Rico Cilliers (original model) | `fir_tree_01_twig_diff_2k.jpg` | The foliage shader tints the twig colours by position and height. |
+| [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) · same contributors | `fir_tree_01_twig_alpha_2k.png` | The opacity mask defines the outlines of the needles and twigs. |
+| [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) · Greg Zaal (original HDRI), Jarod Guest (sky edits) | `kloofendal_48d_partly_cloudy_puresky_4k.exr` | The sky shader samples cloud detail and relights it for the current weather and time of day. |
+
+The project generates the fir and ridgeline geometry in `Tools/build_field_scenery.py`.
+The fir branches use selected regions of the two twig maps. The trunk and
+canopy materials reuse [Tree Small 02](https://polyhaven.com/a/tree_small_02)
+by Rico Cilliers. The ridgeline shader uses the diffuse texture from
+[Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) by Kless Gyzen.
+
+`Tools/import_field_scenery.py` and `Tools/import_field_weather.py` create
+the Unreal materials. The first-person jacket, glove and tackle finishes are
+procedural materials created for the project in `Tools/field_gear_materials.py`.
